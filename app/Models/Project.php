@@ -43,6 +43,12 @@ class Project extends Model
         'created_date' => 'date',
     ];
 
+        protected $appends = [
+            'overdue_days', 
+            'days_to_target', 
+            'sla_status'
+        ];
+
     /**
      * Accessor for target_activation to handle both string and Carbon
      */
@@ -95,53 +101,100 @@ class Project extends Model
         return $this->hasMany(ProjectConstraint::class);
     }
 
-    public function calculateAging(): void
+//    public function calculateAging(): void
+//     {
+//         // 1. Prioritaskan Selesai
+//         if ($this->status === 'Selesai') {
+//             $this->aging_days = 0;
+//             $this->aging_level = 'On Track';
+//             return;
+//         }
+
+//         // 2. Ambil angka absolut dari kolom Aging di Excel
+//         $this->aging_days = !is_null($this->aging) ? (int) $this->aging : 0;
+
+//         $this->updateAgingLevel();
+//     }
+
+    // public function updateAgingLevel(): void
+    // {
+    //     // 3. Paksa threshold sesuai standar Excel Anda (Warning: 7, Critical: 14)
+    //     $settings = AgingSetting::first() ?? new AgingSetting([
+    //         'warning_days' => 7,
+    //         'critical_days' => 14,
+    //         'overdue_days' => 15,
+    //     ]);
+
+    //     $days = (int) $this->aging_days;
+
+    //     if ($days <= 0) {
+    //         $this->aging_level = 'On Track';
+    //     } elseif ($days <= $settings->warning_days) {
+    //         $this->aging_level = 'Warning';
+    //     } elseif ($days <= $settings->critical_days) {
+    //         $this->aging_level = 'Critical';
+    //     } else {
+    //         $this->aging_level = 'Overdue';
+    //     }
+    // }
+
+
+
+    // Fitur 1: Menghitung jumlah hari keterlambatan dari target
+    public function getOverdueDaysAttribute(): int
     {
-        if ($this->status === 'Selesai') {
-            $this->aging_days = 0;
-            $this->aging_level = 'On Track';
-            return;
+        if ($this->status === 'Selesai' || empty($this->target_date)) {
+            return 0;
         }
 
-        $targetDate = \Carbon\Carbon::parse($this->target_date);
+        $targetDate = \Carbon\Carbon::parse($this->target_date)->startOfDay();
         $today = \Carbon\Carbon::today();
 
-        if ($today->gt($targetDate)) {
-            $this->aging_days = $targetDate->diffInDays($today);
-        } else {
-            $this->aging_days = 0;
-        }
-
-        $this->updateAgingLevel();
+        return $today->gt($targetDate) ? $targetDate->diffInDays($today) : 0;
     }
 
-    public function updateAgingLevel(): void
+    // Fitur 2: Menghitung sisa hari menuju batas target aktivasi
+    public function getDaysToTargetAttribute(): int
     {
-        $settings = AgingSetting::first() ?? new AgingSetting([
-            'warning_days' => 1,
-            'critical_days' => 8,
-            'overdue_days' => 15,
-        ]);
-
-        $days = $this->aging_days;
-
-        if ($days == 0) {
-            $this->aging_level = 'On Track';
-        } elseif ($days <= $settings->warning_days) {
-            $this->aging_level = 'Warning';
-        } elseif ($days <= $settings->critical_days) {
-            $this->aging_level = 'Critical';
-        } else {
-            $this->aging_level = 'Overdue';
+        if ($this->status === 'Selesai' || empty($this->target_date)) {
+            return 0;
         }
+
+        $targetDate = \Carbon\Carbon::parse($this->target_date)->startOfDay();
+        $today = \Carbon\Carbon::today();
+
+        return $targetDate->gt($today) ? $today->diffInDays($targetDate) : 0;
+    }
+
+    // Status gabungan real-time untuk dasbor
+    public function getSlaStatusAttribute(): string
+    {
+        if ($this->status === 'Selesai') {
+            return 'Selesai';
+        }
+
+        if ($this->overdue_days > 0) {
+            return 'Overdue';
+        }
+
+        // Anda dapat mengatur limit ambang batas di sini
+        if ($this->days_to_target <= 3) {
+            return 'Critical';
+        }
+
+        if ($this->days_to_target <= 7) {
+            return 'Warning';
+        }
+
+        return 'On Track';
     }
 
     public static function boot(): void
     {
         parent::boot();
 
-        static::saving(function (Project $project) {
-            $project->calculateAging();
-        });
+        // static::saving(function (Project $project) {
+        //     $project->calculateAging();
+        // });
     }
 }

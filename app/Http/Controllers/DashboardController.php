@@ -23,23 +23,22 @@ class DashboardController extends Controller
         $projects = $query->get();
 
         // Statistik
-        $stats = [
+       $stats = [
             'total' => $projects->count(),
             'on_progress' => $projects->where('status', 'On Progress')->count(),
             'terkendala' => $projects->where('status', 'Terkendala')->count(),
             'selesai' => $projects->where('status', 'Selesai')->count(),
-            'on_track' => $projects->where('aging_level', 'On Track')->count(),
-            'warning' => $projects->where('aging_level', 'Warning')->count(),
-            'critical' => $projects->where('aging_level', 'Critical')->count(),
-            'overdue' => $projects->where('aging_level', 'Overdue')->count(),
+            'on_track' => $projects->where('sla_status', 'On Track')->count(),
+            'warning' => $projects->where('sla_status', 'Warning')->count(),
+            'critical' => $projects->where('sla_status', 'Critical')->count(),
+            'overdue' => $projects->where('sla_status', 'Overdue')->count(),
         ];
 
         // Proyek aging kritis (Top 10)
-        $criticalProjects = $query->clone()
-            ->whereIn('aging_level', ['Warning', 'Critical', 'Overdue'])
-            ->orderByDesc('aging_days')
-            ->limit(10)
-            ->get();
+        $criticalProjects = $projects
+            ->whereIn('sla_status', ['Warning', 'Critical', 'Overdue'])
+            ->sortByDesc('overdue_days')
+            ->take(10);
 
         // Data chart per PIC Sub Bidang
         $picSubBidangData = $projects->filter(function($project) {
