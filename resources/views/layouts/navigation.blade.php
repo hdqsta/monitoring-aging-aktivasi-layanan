@@ -15,6 +15,24 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+                    @auth
+                        @if(Auth::user()->role === 'Admin' || Auth::user()->role === 'Staff Aktivasi')
+                        <x-nav-link :href="route('projects.index')" :active="request()->routeIs('projects.*')">
+                            {{ __('Proyek') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('import.index')" :active="request()->routeIs('import.*')">
+                            {{ __('Import') }}
+                        </x-nav-link>
+                        @endif
+                        @if(Auth::user()->role === 'Admin')
+                        <x-nav-link :href="route('regions.index')" :active="request()->routeIs('regions.*')">
+                            {{ __('Wilayah') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
+                            {{ __('Pengguna') }}
+                        </x-nav-link>
+                        @endif
+                    @endauth
                 </div>
             </div>
 
@@ -70,6 +88,24 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            @auth
+                @if(Auth::user()->role === 'Admin' || Auth::user()->role === 'Staff Aktivasi')
+                <x-responsive-nav-link :href="route('projects.index')" :active="request()->routeIs('projects.*')">
+                    {{ __('Proyek') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('import.index')" :active="request()->routeIs('import.*')">
+                    {{ __('Import') }}
+                </x-responsive-nav-link>
+                @endif
+                @if(Auth::user()->role === 'Admin')
+                <x-responsive-nav-link :href="route('regions.index')" :active="request()->routeIs('regions.*')">
+                    {{ __('Wilayah') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
+                    {{ __('Pengguna') }}
+                </x-responsive-nav-link>
+                @endif
+            @endauth
         </div>
 
         <!-- Responsive Settings Options -->

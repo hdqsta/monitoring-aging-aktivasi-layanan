@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mysql:*)",
+      "Bash(php:*)",
+      "Bash(where php:*)",
+      "Bash(/c/laragon/bin/php/php-8.1.10-Win32-vs16-x64/php.exe:*)",
+      "Bash(export:*)",
+      "Bash(echo:*)",
+      "Bash(\"C:/php 8.3.24/php.exe\":*)",
+      "Bash(ls:*)",
+      "Bash(cd:*)",
+      "Bash(composer update:*)",
+      "Bash(claude plugin:*)"
+    ]
+  }
+}

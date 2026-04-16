@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Project;
+use App\Models\Region;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class DashboardController extends Controller
+{
+    public function index()
+    {
+        $user = Auth::user();
+
+        $query = Project::query();
+
+        // Filter untuk PTL - hanya lihat proyek yang assigned ke PTL tersebut
+        if ($user->isPTL() && $user->ptl_name) {
+            $query->where('ptl_name', $user->ptl_name);
+        }
+
+        $projects = $query->get();
+
+        // Statistik
+        $stats = [
+            'total' => $projects->count(),
+            'on_progress' => $projects->where('status', 'On Progress')->count(),
+            'terkendala' => $projects->where('status', 'Terkendala')->count(),
+            'selesai' => $projects->where('status', 'Selesai')->count(),
+            'on_track' => $projects->where('aging_level', 'On Track')->count(),
+            'warning' => $projects->where('aging_level', 'Warning')->count(),
+            'critical' => $projects->where('aging_level', 'Critical')->count(),
+            'overdue' => $projects->where('aging_level', 'Overdue')->count(),
+        ];
+
+        // Proyek aging kritis (Top 10)
+        $criticalProjects = $query->clone()
+            ->whereIn('aging_level', ['Warning', 'Critical', 'Overdue'])
+            ->orderByDesc('aging_days')
+            ->limit(10)
+            ->get();
+
+        // Data chart per PIC Sub Bidang
+        $picSubBidangData = $projects->filter(function($project) {
+            return !empty($project->pic_sub_bidang);
+        })->groupBy(function($project) {
+            return ucwords(strtolower($project->pic_sub_bidang ?? 'Unknown'));
+        })->map(function($group) {
+            return $group->count();
+        });
+
+        // Data chart status
+        $statusData = [
+            'On Progress' => $projects->where('status', 'On Progress')->count(),
+            'Terkendala' => $projects->where('status', 'Terkendala')->count(),
+            'Selesai' => $projects->where('status', 'Selesai')->count(),
+        ];
+
+        // Data chart Kendala PA (dari pa_constraint)
+        $paConstraintData = $projects->filter(function($project) {
+            return !empty($project->pa_constraint) && $project->pa_constraint !== '00 Tidak Ada Kendala';
+        })->groupBy(function($project) {
+            return $project->pa_constraint;
+        })->map(function($group) {
+            return $group->count();
+        });
+
+        // Data chart tren penyelesaian per bulan (6 bulan terakhir) - dari created_date
+        $monthlyCompletion = Project::selectRaw('DATE_FORMAT(created_date, "%Y-%m") as month, COUNT(*) as count')
+            ->whereNotNull('created_date')
+            ->where('created_date', '>=', now()->subMonths(6))
+            ->groupBy('month')
+            ->orderBy('month')
+            ->get();
+
+        $months = [];
+        $completionData = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $month = now()->subMonths($i)->format('Y-m');
+            $months[] = now()->subMonths($i)->format('M Y');
+            $completionData[] = $monthlyCompletion->where('month', $month)->first()?->count ?? 0;
+        }
+
+        return view('dashboard.index', compact('stats', 'criticalProjects', 'picSubBidangData', 'statusData', 'months', 'completionData', 'paConstraintData'));
+    }
+}

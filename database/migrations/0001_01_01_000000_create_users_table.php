@@ -17,6 +17,8 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->enum('role', ['Admin', 'Staff Aktivasi', 'General Manager', 'PTL'])->default('Staff Aktivasi');
+            $table->unsignedBigInteger('region_id')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

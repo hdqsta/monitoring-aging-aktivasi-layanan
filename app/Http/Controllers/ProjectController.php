@@ -1,0 +1,226 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Project;
+use Illuminate\Http\Request;
+
+class ProjectController extends Controller
+{
+    public function index(Request $request)
+    {
+        $query = Project::query();
+
+        // Filter untuk PTL - hanya lihat proyek yang assigned ke PTL tersebut
+        if (auth()->user()->isPTL() && auth()->user()->ptl_name) {
+            $query->where('ptl_name', auth()->user()->ptl_name);
+        }
+
+        if ($request->search) {
+            $query->where(function($q) use ($request) {
+                $q->where('project_number', 'like', "%{$request->search}%")
+                  ->orWhere('customer_name', 'like', "%{$request->search}%")
+                  ->orWhere('product_name', 'like', "%{$request->search}%")
+                  ->orWhere('ptl_name', 'like', "%{$request->search}%")
+                  ->orWhere('address', 'like', "%{$request->search}%");
+            });
+        }
+
+        // Filter by pic_sub_bidang (kolom langsung)
+        if ($request->wilayah) {
+            $query->where('pic_sub_bidang', $request->wilayah);
+        }
+
+        if ($request->status) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->aging_level) {
+            $query->where('aging_level', $request->aging_level);
+        }
+
+        if ($request->pa_status) {
+            $query->where('pa_status', 'like', "%{$request->pa_status}%");
+        }
+
+        $projects = $query->orderByDesc('created_at')->paginate(20);
+
+        // Get unique pic_sub_bidang for filter dropdown
+        $picSubBidangs = Project::whereNotNull('pic_sub_bidang')
+            ->where('pic_sub_bidang', '!=', '')
+            ->distinct()
+            ->orderBy('pic_sub_bidang')
+            ->pluck('pic_sub_bidang');
+
+        return view('projects.index', compact('projects', 'picSubBidangs'));
+    }
+
+    public function bulkDelete(Request $request)
+    {
+        $ids = $request->input('ids', []);
+
+        if (empty($ids)) {
+            return response()->json(['success' => false, 'message' => 'Tidak ada proyek yang dipilih']);
+        }
+
+        try {
+            $count = Project::whereIn('id', $ids)->delete();
+            return response()->json([
+                'success' => true,
+                'message' => "Berhasil menghapus {$count} proyek"
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus proyek: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function deleteAll(Request $request)
+    {
+        try {
+            $query = Project::query();
+
+            if ($request->search) {
+                $query->where(function($q) use ($request) {
+                    $q->where('project_number', 'like', "%{$request->search}%")
+                      ->orWhere('customer_name', 'like', "%{$request->search}%")
+                      ->orWhere('product_name', 'like', "%{$request->search}%")
+                      ->orWhere('ptl_name', 'like', "%{$request->search}%")
+                      ->orWhere('address', 'like', "%{$request->search}%");
+                });
+            }
+
+            if ($request->wilayah) {
+                $query->where('pic_sub_bidang', $request->wilayah);
+            }
+
+            if ($request->status) {
+                $query->where('status', $request->status);
+            }
+
+            if ($request->aging_level) {
+                $query->where('aging_level', $request->aging_level);
+            }
+
+            if ($request->pa_status) {
+                $query->where('pa_status', 'like', "%{$request->pa_status}%");
+            }
+
+            $count = $query->count();
+
+            if ($count === 0) {
+                return response()->json(['success' => false, 'message' => 'Tidak ada proyek untuk dihapus']);
+            }
+
+            $query->delete();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Berhasil menghapus {$count} proyek"
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menghapus proyek: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function create()
+    {
+        $picSubBidangs = Project::whereNotNull('pic_sub_bidang')
+            ->where('pic_sub_bidang', '!=', '')
+            ->distinct()
+            ->orderBy('pic_sub_bidang')
+            ->pluck('pic_sub_bidang');
+
+        return view('projects.create', compact('picSubBidangs'));
+    }
+
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'project_number' => 'required|unique:projects',
+            'customer_name' => 'required',
+            'product_name' => 'nullable',
+            'address' => 'nullable',
+            'mutation_type' => 'nullable',
+            'target_activation' => 'nullable|date',
+            'pa_status' => 'nullable',
+            'ptl_name' => 'nullable',
+            'pic_sub_bidang' => 'nullable',
+            'ptl_disposition' => 'nullable',
+            'ptl_confirmation' => 'nullable',
+            'pa_constraint' => 'nullable',
+            'target_rfs' => 'nullable|date',
+            'created_date' => 'nullable|date',
+            'aging' => 'nullable|integer',
+            'notes' => 'nullable',
+            'target_date' => 'nullable|date',
+            'status' => 'required|in:On Progress,Terkendala,Selesai',
+        ]);
+
+        $validated['created_by'] = auth()->id();
+
+        Project::create($validated);
+
+        return redirect()->route('projects.index')->with('success', 'Proyek berhasil ditambahkan');
+    }
+
+    public function show(Project $project)
+    {
+        return view('projects.show', compact('project'));
+    }
+
+    public function detail(Project $project)
+    {
+        return view('projects.detail-partial', compact('project'));
+    }
+
+    public function edit(Project $project)
+    {
+        $picSubBidangs = Project::whereNotNull('pic_sub_bidang')
+            ->where('pic_sub_bidang', '!=', '')
+            ->distinct()
+            ->orderBy('pic_sub_bidang')
+            ->pluck('pic_sub_bidang');
+
+        return view('projects.edit', compact('project', 'picSubBidangs'));
+    }
+
+    public function update(Request $request, Project $project)
+    {
+        $validated = $request->validate([
+            'project_number' => 'required|unique:projects,project_number,' . $project->id,
+            'customer_name' => 'required',
+            'product_name' => 'nullable',
+            'address' => 'nullable',
+            'mutation_type' => 'nullable',
+            'target_activation' => 'nullable|date',
+            'pa_status' => 'nullable',
+            'ptl_name' => 'nullable',
+            'pic_sub_bidang' => 'nullable',
+            'ptl_disposition' => 'nullable',
+            'ptl_confirmation' => 'nullable',
+            'pa_constraint' => 'nullable',
+            'target_rfs' => 'nullable|date',
+            'created_date' => 'nullable|date',
+            'aging' => 'nullable|integer',
+            'notes' => 'nullable',
+            'target_date' => 'nullable|date',
+            'status' => 'required|in:On Progress,Terkendala,Selesai',
+        ]);
+
+        $project->update($validated);
+
+        return redirect()->route('projects.show', $project)->with('success', 'Proyek berhasil diupdate');
+    }
+
+    public function destroy(Project $project)
+    {
+        $project->delete();
+        return redirect()->route('projects.index')->with('success', 'Proyek berhasil dihapus');
+    }
+}

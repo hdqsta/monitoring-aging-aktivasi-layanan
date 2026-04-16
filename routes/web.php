@@ -1,15 +1,44 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProjectController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
+    return redirect()->route('login');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Routes untuk Admin, Staff Aktivasi, dan PTL (bisa lihat proyek)
+    Route::middleware(['role:Admin,Staff Aktivasi,PTL'])->group(function () {
+        Route::get('/import', [ImportController::class, 'index'])->name('import.index');
+        Route::get('/import/preview', [ImportController::class, 'previewGet'])->name('import.preview');
+        Route::post('/import/preview', [ImportController::class, 'preview'])->name('import.preview');
+        Route::post('/import/process', [ImportController::class, 'process'])->name('import.process');
+
+        // Routes untuk lihat proyek (read-only)
+        Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+        Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+        Route::get('/projects/{project}/detail', [ProjectController::class, 'detail'])->name('projects.detail');
+    });
+
+    // Routes untuk Admin saja (full CRUD + bulk delete)
+    Route::middleware(['role:Admin'])->group(function () {
+        Route::delete('/projects/bulk-delete', [ProjectController::class, 'bulkDelete'])->name('projects.bulk-delete');
+        Route::delete('/projects/delete-all', [ProjectController::class, 'deleteAll'])->name('projects.delete-all');
+        Route::resource('projects', \App\Http\Controllers\ProjectController::class)->except(['index', 'show']);
+        Route::resource('regions', \App\Http\Controllers\RegionController::class)->except(['store', 'edit', 'create', 'show']);
+        Route::get('/regions/{picSubBidang}/projects', [RegionController::class, 'getProjects'])->name('regions.projects');
+        Route::resource('users', \App\Http\Controllers\UserController::class);
+    });
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
