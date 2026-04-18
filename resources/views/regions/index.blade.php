@@ -3,96 +3,281 @@
 @section('title', 'Manajemen Wilayah')
 
 @section('content')
-<div class="py-12">
-    <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-gray-900">Manajemen Wilayah</h1>
-            <p class="text-sm text-gray-600 mt-1">Wilayah diambil dari data PIC Sub Bidang pada proyek</p>
+<div class="py-12 bg-slate-50 min-h-screen font-inter">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header Section -->
+        <div class="mb-8 flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="p-3 bg-blue-600 rounded-2xl shadow-lg shadow-blue-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Manajemen Wilayah</h1>
+                    <p class="text-slate-500 mt-1 font-medium">Kelola dan tinjau sebaran proyek berdasarkan PIC Sub Bidang.</p>
+                </div>
+            </div>
         </div>
 
-        <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">PIC Sub Bidang</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Jumlah Proyek</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @forelse($picSubBidangs as $picSubBidang)
-                    @php
-                        $projectCount = \App\Models\Project::whereJsonContains('details->pic_sub_bidang', $picSubBidang)->count();
-                    @endphp
-                    <tr>
-                        <td class="px-6 py-4 whitespace-nowrap">{{ $picSubBidang }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap">{{ $projectCount }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <button onclick="openDeleteModal('{{ base64_encode($picSubBidang) }}', {{ $projectCount }})" class="text-red-600 hover:text-red-900">Hapus Proyek</button>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="3" class="px-6 py-4 text-center text-gray-500">Belum ada wilayah (PIC Sub Bidang)</td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        @if(session('success'))
+        <div class="mb-6 p-4 bg-green-50 border-l-4 border-green-500 rounded-r-xl flex items-center">
+            <svg class="h-5 w-5 text-green-500 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+            </svg>
+            <span class="text-green-800 font-medium">{{ session('success') }}</span>
+        </div>
+        @endif
+
+        @if(session('error'))
+        <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 rounded-r-xl flex items-center">
+            <svg class="h-5 w-5 text-red-500 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+            </svg>
+            <span class="text-red-800 font-medium">{{ session('error') }}</span>
+        </div>
+        @endif
+
+        <!-- Region List Container -->
+        <div class="bg-white rounded-[24px] shadow-sm border border-slate-100 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-100">
+                    <thead class="bg-slate-50/50">
+                        <tr>
+                            <th scope="col" class="px-8 py-5 text-left text-xs font-bold text-slate-500 uppercase tracking-widest">
+                                PIC Sub Bidang
+                            </th>
+                            <th scope="col" class="px-8 py-5 text-left text-xs font-bold text-slate-500 uppercase tracking-widest">
+                                Jumlah Proyek
+                            </th>
+                            <th scope="col" class="px-8 py-5 text-right text-xs font-bold text-slate-500 uppercase tracking-widest">
+                                Aksi
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-slate-100">
+                        @forelse($regions as $region)
+                        <tr class="hover:bg-slate-50/50 transition-colors group">
+                            <td class="px-8 py-5 whitespace-nowrap">
+                                <div class="text-sm font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
+                                    {{ $region->pic_sub_bidang }}
+                                </div>
+                            </td>
+                            <td class="px-8 py-5 whitespace-nowrap">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-700/10">
+                                    {{ $region->project_count }} Proyek
+                                </span>
+                            </td>
+                            <td class="px-8 py-5 whitespace-nowrap text-right">
+                                <button 
+                                    onclick="openManageModal('{{ base64_encode($region->pic_sub_bidang) }}', '{{ $region->pic_sub_bidang }}', {{ $region->project_count }})"
+                                    class="inline-flex items-center text-sm font-bold text-red-600 hover:text-red-700 transition-colors"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                    Kelola Proyek
+                                </button>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="3" class="px-8 py-12 text-center">
+                                <div class="flex flex-col items-center">
+                                    <div class="p-4 bg-slate-50 rounded-full mb-4">
+                                        <svg class="h-10 w-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 20l-5.447-2.724A2 2 0 013 15.483V8.517a2 2 0 011.553-1.943L9 5.236m0 14.764L15 17m-6 3V5.236M15 17l5.447 2.724A2 2 0 0021 17.917V10.94c0-.702-.366-1.353-1.01-1.674L15 6.472m0 10.528V6.472m0 0L9 5.236" />
+                                        </svg>
+                                    </div>
+                                    <h3 class="text-sm font-bold text-slate-900">Belum ada wilayah</h3>
+                                    <p class="text-sm text-slate-500 mt-1">Wilayah akan muncul secara otomatis saat ada proyek dengan PIC Sub Bidang.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- Delete Modal -->
-<div id="deleteModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-        <h3 class="text-lg font-semibold mb-4">Hapus Proyek</h3>
-        <p class="text-sm text-gray-600 mb-4">Wilayah ini memiliki <span id="projectCount">0</span> proyek. Pilih proyek yang ingin dihapus:</p>
-        <form id="deleteForm" method="POST">
-            @csrf
-            @method('DELETE')
-            <div id="projectList" class="mb-4 max-h-60 overflow-y-auto border rounded p-2">
-                <!-- Checkboxes will be loaded here -->
-            </div>
-            <div class="flex justify-between items-center">
-                <label class="flex items-center text-sm">
-                    <input type="checkbox" id="selectAll" class="mr-2"> Pilih Semua
-                </label>
-                <div class="flex gap-2">
-                    <button type="button" onclick="document.getElementById('deleteModal').classList.add('hidden')" class="px-4 py-2 bg-gray-300 rounded-md">Batal</button>
-                    <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-md">Hapus</button>
+<!-- Management Modal -->
+<div id="manageModal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <!-- Backdrop -->
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" aria-hidden="true" onclick="closeModal()"></div>
+
+        <!-- Modal Centerer -->
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+        <!-- Modal Content -->
+        <div class="inline-block align-bottom bg-white rounded-[32px] text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-slate-100">
+            <div class="bg-white px-8 pt-8 pb-4">
+                <div class="flex items-start justify-between mb-6">
+                    <div class="flex items-center space-x-4">
+                        <div class="p-3 bg-red-50 rounded-2xl text-red-600">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-extrabold text-slate-900" id="modal-title">Kelola Proyek Wilayah</h3>
+                            <p class="text-sm font-medium text-slate-500 mt-0.5" id="regionNameHeader"></p>
+                        </div>
+                    </div>
+                    <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 transition-colors p-2 hover:bg-slate-50 rounded-xl">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <span class="text-sm font-bold text-slate-900">Daftar Proyek (<span id="projectCountLabel">0</span>)</span>
+                        <label class="flex items-center cursor-pointer group">
+                            <div class="relative inline-flex items-center">
+                                <input type="checkbox" id="selectAll" class="sr-only peer">
+                                <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </div>
+                            <span class="ml-3 text-sm font-bold text-slate-600 group-hover:text-slate-900 transition-colors">Pilih Semua</span>
+                        </label>
+                    </div>
+
+                    <form id="deleteForm" method="POST">
+                        @csrf
+                        @method('PUT')
+                        <div id="projectList" class="bg-slate-50/50 rounded-2xl border border-slate-100 divide-y divide-slate-100 max-h-[350px] overflow-y-auto px-4 py-2 scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent">
+                            <!-- Projects will be loaded here via JS -->
+                            <div class="flex items-center justify-center py-12">
+                                <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            </div>
+                        </div>
+                    </form>
                 </div>
             </div>
-        </form>
+
+            <div class="bg-slate-50/50 px-8 py-6 flex flex-col sm:flex-row-reverse gap-3 border-t border-slate-100">
+                <button 
+                    type="submit" 
+                    form="deleteForm"
+                    class="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-red-200 text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all transform hover:scale-[1.02] active:scale-[0.98]"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    Hapus Terpilih
+                </button>
+                <button 
+                    type="button" 
+                    onclick="closeModal()"
+                    class="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3 border border-slate-200 text-sm font-bold rounded-2xl text-slate-600 bg-white hover:bg-slate-50 focus:outline-none transition-all"
+                >
+                    Batal
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 
 <script>
-function openDeleteModal(encodedName, count) {
-    document.getElementById('deleteModal').classList.remove('hidden');
-    document.getElementById('projectCount').textContent = count;
-    document.getElementById('deleteForm').action = '/regions/' + encodedName;
+    function openManageModal(encodedName, rawName, count) {
+        const modal = document.getElementById('manageModal');
+        const regionHeader = document.getElementById('regionNameHeader');
+        const countLabel = document.getElementById('projectCountLabel');
+        const form = document.getElementById('deleteForm');
+        const projectList = document.getElementById('projectList');
+        const selectAll = document.getElementById('selectAll');
 
-    // Load projects for this pic_sub_bidang
-    fetch('/regions/' + encodedName + '/projects')
-        .then(response => response.json())
-        .then(projects => {
-            const projectList = document.getElementById('projectList');
-            if (projects.length === 0) {
-                projectList.innerHTML = '<p class="text-sm text-gray-500">Tidak ada proyek</p>';
-            } else {
-                projectList.innerHTML = projects.map(p => `
-                    <label class="flex items-center py-1">
-                        <input type="checkbox" name="project_ids[]" value="${p.id}" class="mr-2 project-checkbox">
-                        <span class="text-sm">${p.project_number} - ${p.customer_name}</span>
-                    </label>
-                `).join('');
-            }
-        });
-}
+        modal.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+        
+        regionHeader.textContent = `Wilayah: ${rawName}`;
+        countLabel.textContent = `${count} Proyek`;
+        form.action = `/regions/${encodedName}`;
+        selectAll.checked = false;
 
-document.getElementById('selectAll').addEventListener('change', function() {
-    const checkboxes = document.querySelectorAll('.project-checkbox');
-    checkboxes.forEach(cb => cb.checked = this.checked);
-});
+        // Reset and show loader
+        projectList.innerHTML = `
+            <div class="flex items-center justify-center py-12">
+                <svg class="animate-spin h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            </div>
+        `;
+
+        fetch(`/regions/${encodedName}/projects`)
+            .then(response => response.json())
+            .then(projects => {
+                if (projects.length === 0) {
+                    projectList.innerHTML = `
+                        <div class="py-12 text-center">
+                            <p class="text-sm font-bold text-slate-400 uppercase tracking-widest">Tidak ada proyek</p>
+                        </div>
+                    `;
+                } else {
+                    projectList.innerHTML = projects.map(p => `
+                        <label class="flex items-center py-4 px-2 hover:bg-slate-100/50 cursor-pointer transition-colors group rounded-xl">
+                            <div class="relative flex items-center">
+                                <input type="checkbox" name="project_ids[]" value="${p.id}" class="project-checkbox h-5 w-5 rounded-lg border-slate-300 text-blue-600 focus:ring-blue-600 transition-all">
+                            </div>
+                            <div class="ml-4 flex flex-col">
+                                <span class="text-sm font-bold text-slate-900 group-hover:text-blue-600 transition-colors">${p.project_number}</span>
+                                <span class="text-xs font-medium text-slate-500">${p.customer_name}</span>
+                            </div>
+                        </label>
+                    `).join('');
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching projects:', error);
+                projectList.innerHTML = `
+                    <div class="py-12 text-center text-red-500">
+                        <p class="text-sm font-bold">Gagal memuat daftar proyek</p>
+                    </div>
+                `;
+            });
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('manageModal');
+        modal.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+    }
+
+    document.getElementById('selectAll').addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('.project-checkbox');
+        checkboxes.forEach(cb => cb.checked = this.checked);
+    });
+
+    // Close on Escape
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+    });
 </script>
+
+<style>
+    .font-inter { font-family: 'Inter', sans-serif; }
+    
+    /* Custom scrollbar for project list */
+    #projectList::-webkit-scrollbar {
+        width: 6px;
+    }
+    #projectList::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    #projectList::-webkit-scrollbar-thumb {
+        background: #e2e8f0;
+        border-radius: 10px;
+    }
+    #projectList::-webkit-scrollbar-thumb:hover {
+        background: #cbd5e1;
+    }
+</style>
 @endsection

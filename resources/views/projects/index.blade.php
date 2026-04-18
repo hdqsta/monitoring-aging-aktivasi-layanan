@@ -3,358 +3,446 @@
 @section('title', 'Manajemen Proyek')
 
 @section('content')
-<div class="py-12">
-    <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-        <div class="mb-6 flex justify-between items-center">
-            <h1 class="text-2xl font-bold text-gray-900">Manajemen Proyek</h1>
-            <div class="flex gap-2">
-                <a href="{{ route('import.index') }}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md">
+<div class="py-8 bg-[#F8FAFC] min-h-screen font-inter">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {{-- Header & Global Actions --}}
+        <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Manajemen Proyek</h1>
+                <p class="text-slate-500 font-medium mt-1">Kelola, filter, dan pantau status aktivasi seluruh proyek.</p>
+            </div>
+            <div class="flex items-center gap-3">
+                @if(Auth::user()->role !== 'PTL')
+                <a href="{{ route('import.index') }}" class="inline-flex items-center px-5 py-2.5 bg-white border border-emerald-200 rounded-xl text-sm font-semibold text-emerald-700 hover:bg-emerald-50 shadow-sm transition-all duration-200">
+                    <svg class="mr-2 -ml-0.5 h-4 w-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
                     Import Data
                 </a>
-                <button onclick="document.getElementById('createModal').classList.remove('hidden')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md">
-                    + Tambah Proyek
-                </button>
+                @endif
+                <a href="{{ route('projects.create') }}" class="inline-flex items-center px-5 py-2.5 bg-blue-600 border border-transparent rounded-xl text-sm font-semibold text-white hover:bg-blue-700 shadow-sm shadow-blue-200 hover:shadow-blue-300 transition-all duration-200">
+                    <svg class="mr-2 -ml-0.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Tambah Proyek
+                </a>
             </div>
         </div>
 
-        <!-- Bulk Actions (Admin only) -->
-        @if(auth()->user()->role === 'Admin')
-        <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-6 p-4">
-            <div class="flex justify-between items-center">
-                <div class="flex items-center gap-4">
-                    <label class="flex items-center">
-                        <input type="checkbox" id="selectAll" class="rounded border-gray-300 text-blue-600 mr-2">
-                        <span class="text-sm text-gray-700">Pilih Semua di Halaman Ini</span>
-                    </label>
-                    <span class="text-sm text-gray-500" id="selectedCount">0 dipilih</span>
-                </div>
-                <div class="flex gap-2">
-                    <button onclick="deleteSelected()" id="deleteSelectedBtn" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled>
-                        Hapus Terpilih
-                    </button>
-                    <button onclick="deleteAll()" class="bg-red-800 hover:bg-red-900 text-white px-4 py-2 rounded-md text-sm">
-                        Hapus Semua Data
-                    </button>
-                </div>
-            </div>
-        </div>
-        @endif
+        {{-- Advanced Filtering Section --}}
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 mb-6">
+            <form method="GET" id="filterForm" class="space-y-6">
+                <div class="flex flex-col lg:flex-row lg:items-end gap-4">
+                    {{-- Search Bar --}}
+                    <div class="flex-1 relative">
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Pencarian</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            </div>
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari IDPA, customer, produk, PTL..." class="block w-full pl-11 pr-4 py-3 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                        </div>
+                    </div>
 
-        <!-- Filters -->
-        <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg mb-6 p-4">
-            <form method="GET" class="flex flex-wrap gap-4 items-end">
-                <div class="flex-1 min-w-[200px]">
-                    <label class="block text-xs font-medium text-gray-500 mb-1">Pencarian</label>
-                    <input type="text" name="search" placeholder="Cari IDPA, customer, produk, PTL..." value="{{ request('search') }}" class="w-full rounded-md border-gray-300 shadow-sm text-sm">
-                </div>
-                <div class="w-40">
-                    <label class="block text-xs font-medium text-gray-500 mb-1">Wilayah (PIC Sub Bidang)</label>
-                    <select name="wilayah" class="w-full rounded-md border-gray-300 shadow-sm text-sm">
-                        <option value="">Semua Wilayah</option>
-                        @foreach($picSubBidangs as $pic)
-                        <option value="{{ $pic }}" {{ request('wilayah') == $pic ? 'selected' : '' }}>{{ $pic }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="w-40">
-                    <label class="block text-xs font-medium text-gray-500 mb-1">Status</label>
-                    <select name="status" class="w-full rounded-md border-gray-300 shadow-sm text-sm">
-                        <option value="">Semua Status</option>
-                        <option value="On Progress" {{ request('status') == 'On Progress' ? 'selected' : '' }}>On Progress</option>
-                        <option value="Terkendala" {{ request('status') == 'Terkendala' ? 'selected' : '' }}>Terkendala</option>
-                        <option value="Selesai" {{ request('status') == 'Selesai' ? 'selected' : '' }}>Selesai</option>
-                    </select>
-                </div>
-                <div class="w-40">
-                    <label class="block text-xs font-medium text-gray-500 mb-1">Aging</label>
-                    <select name="aging_level" class="w-full rounded-md border-gray-300 shadow-sm text-sm">
-                        <option value="">Semua Aging</option>
-                        <option value="On Track" {{ request('aging_level') == 'On Track' ? 'selected' : '' }}>On Track</option>
-                        <option value="Warning" {{ request('aging_level') == 'Warning' ? 'selected' : '' }}>Warning</option>
-                        <option value="Critical" {{ request('aging_level') == 'Critical' ? 'selected' : '' }}>Critical</option>
-                        <option value="Overdue" {{ request('aging_level') == 'Overdue' ? 'selected' : '' }}>Overdue</option>
-                    </select>
-                </div>
-                <div class="w-40">
-                    <label class="block text-xs font-medium text-gray-500 mb-1">Kendala PA</label>
-                    <select name="pa_status" class="w-full rounded-md border-gray-300 shadow-sm text-sm">
-                        <option value="">Semua Kendala</option>
-                        @foreach($paConstraints as $constraint)
-                        <option value="{{ $constraint }}" {{ request('pa_status') == $constraint ? 'selected' : '' }}>{{ $constraint }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="flex gap-2">
-                    <button type="submit" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm">Filter</button>
-                    @if(request()->has('search') || request()->has('wilayah') || request()->has('status') || request()->has('aging_level') || request()->has('pa_status') || request()->has('filter'))
-                    <a href="{{ route('projects.index') }}" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md text-sm">Reset</a>
-                    @endif
+                    {{-- Filter Dropdowns --}}
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 flex-[2]">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Wilayah</label>
+                            <select name="wilayah" class="block w-full py-3 px-4 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                                <option value="">Semua Wilayah</option>
+                                @foreach($picSubBidangs as $pic)
+                                <option value="{{ $pic }}" {{ request('wilayah') == $pic ? 'selected' : '' }}>{{ $pic }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Status</label>
+                            <select name="status" class="block w-full py-3 px-4 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                                <option value="">Semua Status</option>
+                                <option value="On Progress" {{ request('status') == 'On Progress' ? 'selected' : '' }}>On Progress</option>
+                                <option value="Terkendala" {{ request('status') == 'Terkendala' ? 'selected' : '' }}>Terkendala</option>
+                                <option value="Selesai" {{ request('status') == 'Selesai' ? 'selected' : '' }}>Selesai</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Aging Level</label>
+                            <select name="aging_level" class="block w-full py-3 px-4 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                                <option value="">Semua Aging</option>
+                                <option value="On Track" {{ request('aging_level') == 'On Track' ? 'selected' : '' }}>On Track</option>
+                                <option value="Warning" {{ request('aging_level') == 'Warning' ? 'selected' : '' }}>Warning</option>
+                                <option value="Critical" {{ request('aging_level') == 'Critical' ? 'selected' : '' }}>Critical</option>
+                                <option value="Overdue" {{ request('aging_level') == 'Overdue' ? 'selected' : '' }}>Overdue</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Kendala PA</label>
+                            <select name="pa_status" class="block w-full py-3 px-4 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                                <option value="">Semua Kendala</option>
+                                @foreach($paConstraints as $constraint)
+                                <option value="{{ $constraint }}" {{ request('pa_status') == $constraint ? 'selected' : '' }}>{{ $constraint }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button type="submit" class="inline-flex items-center px-6 py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all">
+                            Filter
+                        </button>
+                        @if(request()->anyFilled(['search', 'wilayah', 'status', 'aging_level', 'pa_status']))
+                        <a href="{{ route('projects.index') }}" class="inline-flex items-center px-4 py-3 text-red-600 font-bold text-sm hover:bg-red-50 rounded-xl transition-all">
+                            Reset
+                        </a>
+                        @endif
+                    </div>
                 </div>
             </form>
         </div>
 
-        <!-- Table with horizontal scroll -->
-        <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            @if(auth()->user()->role === 'Admin')
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">
-                                <input type="checkbox" id="selectAllTop" class="rounded border-gray-300 text-blue-600">
+        {{-- Bulk Action Bar (Contextual) --}}
+        <div id="bulkActionBar" class="hidden sticky top-4 z-40 bg-slate-900 text-white rounded-2xl shadow-2xl p-4 mb-6 transition-all duration-300 transform translate-y-0 border border-slate-700 animate-in fade-in slide-in-from-top-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-6 pl-2">
+                    <div class="flex items-center gap-3">
+                        <div class="h-8 w-8 bg-blue-500 text-white rounded-lg flex items-center justify-center font-black text-xs" id="selectedCountBadge">0</div>
+                        <span class="text-sm font-bold text-slate-200">Proyek dipilih</span>
+                    </div>
+                    <div class="h-6 w-px bg-slate-700"></div>
+                    <label class="flex items-center cursor-pointer group">
+                        <input type="checkbox" id="selectAll" class="h-4 w-4 rounded border-slate-700 bg-slate-800 text-blue-500 focus:ring-blue-500 focus:ring-offset-slate-900">
+                        <span class="ml-2 text-xs font-bold text-slate-400 group-hover:text-slate-200 transition-colors">Pilih Semua di Halaman Ini</span>
+                    </label>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="exportSelected()" class="inline-flex items-center px-4 py-2 bg-slate-800 text-slate-300 rounded-lg text-xs font-black uppercase tracking-widest hover:bg-slate-700 transition-all border border-slate-700">
+                        <svg class="mr-2 h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        Export
+                    </button>
+                    @if(auth()->user()->role === 'Admin')
+                    <button onclick="deleteSelected()" class="inline-flex items-center px-4 py-2 bg-red-600/10 text-red-500 rounded-lg text-xs font-black uppercase tracking-widest hover:bg-red-600 hover:text-white transition-all border border-red-500/20">
+                        <svg class="mr-2 h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        Hapus Terpilih
+                    </button>
+                    @endif
+                    <button onclick="cancelSelection()" class="p-2 text-slate-400 hover:text-white transition-colors">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        {{-- High-Performance Data Table --}}
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden relative">
+            <div class="overflow-x-auto overflow-y-auto max-h-[70vh] scrollbar-thin scrollbar-thumb-slate-200">
+                <table class="min-w-full border-separate border-spacing-0">
+                    <thead class="sticky top-0 z-30">
+                        <tr class="bg-slate-50">
+                            <th class="px-4 py-4 text-left border-b border-slate-100 first:rounded-tl-2xl">
+                                <input type="checkbox" id="selectAllHeader" class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                             </th>
-                            @endif
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">IDPA</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Nama Produk</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Customer</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Alamat</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Jenis Mutasi</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Target Aktivasi</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Target RFS</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Status PA</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Status Instalasi</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">PTL</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Disposisi PTL</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Kendala PA</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Umur (Hari)</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Overdue</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Status</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap">IDPA</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap">Produk</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap">Customer</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap">Alamat</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap">Jenis Mutasi</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap text-center">Tgl Aktivasi</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap text-center">Tgl RFS</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap">Status PA</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap">Status Inst.</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap">PTL</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap">Disposisi</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap">Kendala</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap text-center">Umur</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap text-center">Overdue</th>
+                            <th class="px-4 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-100 whitespace-nowrap last:rounded-tr-2xl text-center">Status</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
+                    <tbody class="bg-white divide-y divide-slate-100">
                         @forelse($projects as $project)
-                        <tr class="hover:bg-gray-50 cursor-pointer" onclick="openDetailModal({{ $project->id }})">
-                            @if(auth()->user()->role === 'Admin')
-                            <td class="px-4 py-3 whitespace-nowrap" onclick="event.stopPropagation()">
-                                <input type="checkbox" class="project-checkbox rounded border-gray-300 text-blue-600" value="{{ $project->id }}">
+                        <tr class="hover:bg-slate-50/80 transition-all cursor-pointer group" onclick="openDetailModal({{ $project->id }})">
+                            <td class="px-4 py-4 whitespace-nowrap" onclick="event.stopPropagation()">
+                                <input type="checkbox" class="project-checkbox h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" value="{{ $project->id }}">
                             </td>
-                            @endif
-                            <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-blue-600">{{ $project->project_number }}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $project->product_name ?? '-' }}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $project->customer_name }}</td>
-                            <td class="px-4 py-3 text-sm text-gray-500 max-w-[200px] truncate">{{ $project->address ?? '-' }}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $project->mutation_type ?? '-' }}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                                @if($project->target_activation)
-                                    {{ $project->target_activation->format('d/m/Y') }}
-                                @else
-                                    -
-                                @endif
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <span class="text-sm font-black text-blue-600 group-hover:underline">{{ $project->project_number }}</span>
                             </td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">
-                                @if($project->target_rfs)
-                                    {{ $project->target_rfs->format('d/m/Y') }}
-                                @else
-                                    -
-                                @endif
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <div class="text-sm font-bold text-slate-700 max-w-[150px] truncate" title="{{ $project->product_name }}">{{ $project->product_name ?? '-' }}</div>
                             </td>
-                            <td class="px-4 py-3 whitespace-nowrap">
+                            <td class="px-4 py-4">
+                                <div class="text-sm font-black text-slate-900 truncate max-w-[180px]" title="{{ $project->customer_name }}">{{ $project->customer_name }}</div>
+                            </td>
+                            <td class="px-4 py-4">
+                                <div class="text-[11px] font-medium text-slate-500 max-w-[200px] truncate" title="{{ $project->address }}">{{ $project->address ?? '-' }}</div>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <span class="text-xs font-bold text-slate-600">{{ $project->mutation_type ?? '-' }}</span>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-center">
+                                <span class="text-xs font-bold text-slate-600">{{ $project->target_activation?->format('d/m/y') ?? '-' }}</span>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-center">
+                                <span class="text-xs font-bold text-slate-600">{{ $project->target_rfs?->format('d/m/y') ?? '-' }}</span>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap">
                                 @if($project->pa_status)
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">{{ $project->pa_status }}</span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-black bg-blue-50 text-blue-700 uppercase tracking-wider border border-blue-100">{{ $project->pa_status }}</span>
                                 @else
-                                <span class="text-gray-400">-</span>
+                                <span class="text-slate-300">-</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $project->installation_status ?? '-' }}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $project->ptl_name ?? '-' }}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $project->ptl_disposition ?? '-' }}</td>
-                            <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $project->pa_constraint ?? '-' }}</td>
-                            <td class="px-4 py-3 whitespace-nowrap">
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">{{ $project->aging_days }} hari</span>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <div class="text-xs font-semibold text-slate-600 max-w-[120px] truncate">{{ $project->installation_status ?? '-' }}</div>
                             </td>
-                            <td class="px-4 py-3 whitespace-nowrap">
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <div class="text-xs font-bold text-slate-700 truncate max-w-[100px]">{{ $project->ptl_name ?? '-' }}</div>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <div class="text-xs font-medium text-slate-500 max-w-[120px] truncate" title="{{ $project->ptl_disposition }}">{{ $project->ptl_disposition ?? '-' }}</div>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <div class="text-xs font-medium text-slate-500 max-w-[120px] truncate" title="{{ $project->pa_constraint }}">{{ $project->pa_constraint ?? '-' }}</div>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-center">
+                                @php
+                                    $agingColors = [
+                                        'On Track' => 'bg-emerald-500',
+                                        'Warning' => 'bg-amber-400',
+                                        'Critical' => 'bg-orange-500',
+                                        'Overdue' => 'bg-red-600'
+                                    ];
+                                    $agingClass = $agingColors[$project->aging_level] ?? 'bg-slate-400';
+                                @endphp
+                                <div class="flex flex-col items-center">
+                                    <span class="text-xs font-black text-slate-900">{{ $project->aging_days }}d</span>
+                                    <div class="w-8 h-1 rounded-full {{ $agingClass }} mt-1 opacity-80"></div>
+                                </div>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-center">
                                 @if($project->overdue_days > 0)
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">{{ $project->overdue_days }} hari</span>
+                                <span class="text-xs font-black text-red-600 animate-pulse">{{ $project->overdue_days }}d</span>
                                 @else
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">-</span>
+                                <span class="text-xs font-bold text-slate-300">-</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 whitespace-nowrap">
-                                @if($project->status === 'Selesai')
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Selesai</span>
-                                @elseif($project->status === 'Terkendala')
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Terkendala</span>
-                                @else
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">On Progress</span>
-                                @endif
+                            <td class="px-4 py-4 whitespace-nowrap text-center">
+                                @php
+                                    $statusClasses = [
+                                        'On Progress' => 'bg-amber-100 text-amber-700 border-amber-200',
+                                        'Terkendala' => 'bg-red-100 text-red-700 border-red-200',
+                                        'Selesai' => 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                                    ];
+                                    $class = $statusClasses[$project->status] ?? 'bg-slate-100 text-slate-600 border-slate-200';
+                                @endphp
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest border {{ $class }}">
+                                    {{ $project->status }}
+                                </span>
                             </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="{{ auth()->user()->role === 'Admin' ? '15' : '14' }}" class="px-6 py-4 text-center text-gray-500">Belum ada proyek</td>
+                            <td colspan="16" class="px-8 py-20 text-center">
+                                <div class="flex flex-col items-center">
+                                    <div class="h-20 w-20 bg-slate-50 rounded-full flex items-center justify-center mb-4 border border-slate-100">
+                                        <svg class="h-10 w-10 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                    </div>
+                                    <h4 class="text-lg font-bold text-slate-900">Belum ada proyek</h4>
+                                    <p class="text-sm font-medium text-slate-500 mt-1 max-w-xs">Tidak ditemukan proyek dengan kriteria filter yang Anda gunakan.</p>
+                                    <button onclick="window.location.href='{{ route('projects.index') }}'" class="mt-4 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-bold text-slate-700 hover:bg-slate-50 transition-all">Hapus Semua Filter</button>
+                                </div>
+                            </td>
                         </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-            <div class="px-6 py-4 border-t border-gray-200">
-                {{ $projects->links() }}
+            
+            {{-- Pagination --}}
+            <div class="px-6 py-4 bg-white border-t border-slate-100">
+                {{ $projects->appends(request()->query())->links() }}
             </div>
         </div>
     </div>
 </div>
 
-<!-- Detail Modal -->
-<div id="detailModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-    <div class="relative top-10 mx-auto p-5 border w-full max-w-4xl shadow-lg rounded-md bg-white max-h-[90vh] overflow-y-auto">
-        <div class="flex justify-between items-center mb-4">
-            <h3 class="text-lg font-semibold">Detail Proyek</h3>
-            <button onclick="closeDetailModal()" class="text-gray-500 hover:text-gray-700">
-                <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-            </button>
-        </div>
+{{-- Detail Modal (Slide-over) --}}
+<div id="detailModal" class="hidden fixed inset-0 z-[100] overflow-hidden" aria-labelledby="slide-over-title" role="dialog" aria-modal="true">
+    <div class="absolute inset-0 overflow-hidden">
+        {{-- Background backdrop --}}
+        <div class="absolute inset-0 bg-slate-900 bg-opacity-50 transition-opacity backdrop-blur-sm" onclick="closeDetailModal()"></div>
+        
+        <div class="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
+            <div class="pointer-events-auto w-screen max-w-2xl transform transition-all duration-500 sm:duration-700 translate-x-full" id="detailModalPanel">
+                <div class="flex h-full flex-col overflow-y-scroll bg-white shadow-2xl rounded-l-[32px] border-l border-slate-200">
+                    <div class="px-8 py-8 sm:px-10">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h2 class="text-2xl font-black text-slate-900 tracking-tight" id="slide-over-title">Detail Proyek</h2>
+                                <p class="mt-1 text-sm font-bold text-slate-400 uppercase tracking-widest" id="detailProjectNumber">IDPA: #000000</p>
+                            </div>
+                            <div class="ml-3 flex h-7 items-center">
+                                <button type="button" onclick="closeDetailModal()" class="rounded-xl bg-slate-50 p-2 text-slate-400 hover:text-slate-500 hover:bg-slate-100 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <span class="sr-only">Close panel</span>
+                                    <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="relative flex-1 px-8 pb-12 sm:px-10">
+                        {{-- Modal Content Placeholder --}}
+                        <div id="detailModalContent" class="space-y-8">
+                            <div class="flex flex-col items-center justify-center py-20">
+                                <div class="animate-spin rounded-full h-12 w-12 border-4 border-slate-100 border-t-blue-600"></div>
+                                <p class="mt-4 text-sm font-bold text-slate-500 italic tracking-wide">Memuat data proyek...</p>
+                            </div>
+                        </div>
+                    </div>
 
-        <div id="detailModalContent" class="space-y-4">
-            <!-- Content will be loaded via AJAX -->
-            <div class="flex justify-center">
-                <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
+                    {{-- Footer Actions --}}
+                    <div id="detailModalFooter" class="hidden px-8 py-6 border-t border-slate-100 bg-slate-50 sm:px-10 rounded-bl-[32px]">
+                        <div class="flex justify-end gap-3">
+                            <button type="button" onclick="closeDetailModal()" class="px-6 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-50 transition-all">Tutup</button>
+                            <a id="editProjectBtn" href="#" class="px-6 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 shadow-sm shadow-blue-100 transition-all">Edit Proyek</a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
 <script>
-// Select All functionality
-document.getElementById('selectAll').addEventListener('change', function() {
+    // Selection Management
     const checkboxes = document.querySelectorAll('.project-checkbox');
-    checkboxes.forEach(cb => cb.checked = this.checked);
-    updateSelectedCount();
-});
+    const selectAllHeader = document.getElementById('selectAllHeader');
+    const selectAllSticky = document.getElementById('selectAll');
+    const bulkActionBar = document.getElementById('bulkActionBar');
+    const selectedCountBadge = document.getElementById('selectedCountBadge');
 
-document.getElementById('selectAllTop').addEventListener('change', function() {
-    const checkboxes = document.querySelectorAll('.project-checkbox');
-    checkboxes.forEach(cb => cb.checked = this.checked);
-    document.getElementById('selectAll').checked = this.checked;
-    updateSelectedCount();
-});
-
-// Update selected count and button state
-function updateSelectedCount() {
-    const checkboxes = document.querySelectorAll('.project-checkbox:checked');
-    const count = checkboxes.length;
-    document.getElementById('selectedCount').textContent = count + ' dipilih';
-    document.getElementById('deleteSelectedBtn').disabled = count === 0;
-}
-
-// Add event listener to all checkboxes
-document.querySelectorAll('.project-checkbox').forEach(cb => {
-    cb.addEventListener('change', function() {
-        updateSelectedCount();
-        // Update select all checkbox state
-        const allCheckboxes = document.querySelectorAll('.project-checkbox');
-        const checkedCheckboxes = document.querySelectorAll('.project-checkbox:checked');
-        document.getElementById('selectAll').checked = allCheckboxes.length === checkedCheckboxes.length;
-        document.getElementById('selectAllTop').checked = allCheckboxes.length === checkedCheckboxes.length;
-    });
-});
-
-// Delete selected projects
-function deleteSelected() {
-    const checkboxes = document.querySelectorAll('.project-checkbox:checked');
-    const ids = Array.from(checkboxes).map(cb => cb.value);
-
-    if (ids.length === 0) {
-        alert('Pilih setidaknya satu proyek untuk dihapus');
-        return;
-    }
-
-    if (!confirm('Apakah Anda yakin ingin menghapus ' + ids.length + ' proyek? Data yang dihapus tidak dapat dikembalikan.')) {
-        return;
-    }
-
-    fetch('{{ route('projects.bulk-delete') }}', {
-        method: 'DELETE',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-        },
-        body: JSON.stringify({ ids: ids })
-    })
-    .then(response => {
-        if (response.status === 403) {
-            alert('Anda tidak memiliki akses untuk menghapus proyek. Hanya Admin yang dapat menghapus.');
-            return Promise.reject('Unauthorized');
-        }
-        return response.json();
-    })
-    .then(data => {
-        if (data.success) {
-            alert(data.message);
-            location.reload();
+    function updateSelectionUI() {
+        const checkedBoxes = document.querySelectorAll('.project-checkbox:checked');
+        const count = checkedBoxes.length;
+        
+        if (count > 0) {
+            bulkActionBar.classList.remove('hidden');
+            selectedCountBadge.textContent = count;
         } else {
-            alert('Gagal menghapus proyek: ' + data.message);
+            bulkActionBar.classList.add('hidden');
         }
-    })
-    .catch(error => {
-        if (error !== 'Unauthorized') {
-            alert('Terjadi kesalahan: ' + error);
-        }
-    });
-}
 
-// Delete all projects (based on current filters)
-function deleteAll() {
-    const currentFilters = new URLSearchParams(window.location.search);
-
-    if (!confirm('Apakah Anda yakin ingin menghapus SEMUA proyek sesuai filter saat ini? Data yang dihapus tidak dapat dikembalikan.')) {
-        return;
+        selectAllHeader.checked = (count === checkboxes.length && checkboxes.length > 0);
+        selectAllSticky.checked = (count === checkboxes.length && checkboxes.length > 0);
     }
 
-    fetch('{{ route('projects.delete-all') }}?' + currentFilters.toString(), {
-        method: 'DELETE',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-        }
-    })
-    .then(response => {
-        if (response.status === 403) {
-            alert('Anda tidak memiliki akses untuk menghapus proyek. Hanya Admin yang dapat menghapus.');
-            return Promise.reject('Unauthorized');
-        }
-        return response.json();
-    })
-    .then(data => {
-        if (data.success) {
-            alert(data.message);
-            location.reload();
-        } else {
-            alert('Gagal menghapus proyek: ' + data.message);
-        }
-    })
-    .catch(error => {
-        if (error !== 'Unauthorized') {
-            alert('Terjadi kesalahan: ' + error);
-        }
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', updateSelectionUI);
     });
-}
 
-function openDetailModal(projectId) {
-    document.getElementById('detailModal').classList.remove('hidden');
-    document.getElementById('detailModalContent').innerHTML = '<div class="flex justify-center"><div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div></div>';
+    selectAllHeader.addEventListener('change', function() {
+        checkboxes.forEach(cb => cb.checked = this.checked);
+        updateSelectionUI();
+    });
 
-    // Fetch project details
-    fetch('/projects/' + projectId + '/detail')
-        .then(response => response.text())
-        .then(html => {
-            document.getElementById('detailModalContent').innerHTML = html;
+    selectAllSticky.addEventListener('change', function() {
+        checkboxes.forEach(cb => cb.checked = this.checked);
+        updateSelectionUI();
+    });
+
+    function cancelSelection() {
+        checkboxes.forEach(cb => cb.checked = false);
+        updateSelectionUI();
+    }
+
+    // Modal Management
+    function openDetailModal(projectId) {
+        const modal = document.getElementById('detailModal');
+        const panel = document.getElementById('detailModalPanel');
+        const content = document.getElementById('detailModalContent');
+        const footer = document.getElementById('detailModalFooter');
+        
+        modal.classList.remove('hidden');
+        setTimeout(() => {
+            panel.classList.remove('translate-x-full');
+        }, 10);
+
+        // Reset content to loading state
+        content.innerHTML = `
+            <div class="flex flex-col items-center justify-center py-20">
+                <div class="animate-spin rounded-full h-12 w-12 border-4 border-slate-100 border-t-blue-600"></div>
+                <p class="mt-4 text-sm font-bold text-slate-500 italic tracking-wide">Memuat data proyek...</p>
+            </div>
+        `;
+        footer.classList.add('hidden');
+
+        // Fetch project details
+        fetch(`/projects/${projectId}/detail`)
+            .then(response => response.text())
+            .then(html => {
+                content.innerHTML = html;
+                footer.classList.remove('hidden');
+                document.getElementById('editProjectBtn').href = `/projects/${projectId}/edit`;
+                
+                // Get project number from detail content if possible or via another data point
+                const projectNumElement = content.querySelector('[data-project-number]');
+                if (projectNumElement) {
+                    document.getElementById('detailProjectNumber').textContent = `IDPA: #${projectNumElement.dataset.projectNumber}`;
+                }
+            })
+            .catch(error => {
+                content.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-20 text-center">
+                        <div class="h-16 w-16 bg-red-50 text-red-500 rounded-full flex items-center justify-center mb-4">
+                            <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <h4 class="text-lg font-bold text-slate-900">Gagal memuat data</h4>
+                        <p class="text-sm font-medium text-slate-500 mt-1">Terjadi kesalahan saat mengambil detail proyek. Silakan coba lagi.</p>
+                        <button onclick="openDetailModal(${projectId})" class="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold">Coba Lagi</button>
+                    </div>
+                `;
+            });
+    }
+
+    function closeDetailModal() {
+        const modal = document.getElementById('detailModal');
+        const panel = document.getElementById('detailModalPanel');
+        
+        panel.classList.add('translate-x-full');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+        }, 500);
+    }
+
+    // Bulk Actions
+    function deleteSelected() {
+        const checkedBoxes = document.querySelectorAll('.project-checkbox:checked');
+        const ids = Array.from(checkedBoxes).map(cb => cb.value);
+
+        if (!confirm(`Apakah Anda yakin ingin menghapus ${ids.length} proyek terpilih? Tindakan ini tidak dapat dibatalkan.`)) {
+            return;
+        }
+
+        fetch('{{ route('projects.bulk-delete') }}', {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({ ids: ids })
         })
-        .catch(error => {
-            document.getElementById('detailModalContent').innerHTML = '<p class="text-red-500">Gagal memuat detail proyek</p>';
-        });
-}
-
-function closeDetailModal() {
-    document.getElementById('detailModal').classList.add('hidden');
-}
-
-// Close modal when clicking outside
-document.getElementById('detailModal').addEventListener('click', function(e) {
-    if (e.target === this) {
-        closeDetailModal();
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Gagal menghapus proyek: ' + data.message);
+            }
+        })
+        .catch(error => alert('Terjadi kesalahan: ' + error));
     }
-});
+
+    function exportSelected() {
+        const checkedBoxes = document.querySelectorAll('.project-checkbox:checked');
+        const ids = Array.from(checkedBoxes).map(cb => cb.value);
+        // Implement export logic here - usually a form submit to an export route
+        alert(`Mengekspor ${ids.length} proyek...`);
+    }
 </script>
 @endsection

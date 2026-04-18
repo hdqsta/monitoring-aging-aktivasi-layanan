@@ -9,13 +9,14 @@ class RegionController extends Controller
 {
     public function index()
     {
-        $picSubBidangs = Project::whereNotNull('pic_sub_bidang')
+        $regions = Project::whereNotNull('pic_sub_bidang')
             ->where('pic_sub_bidang', '!=', '')
-            ->distinct()
+            ->select('pic_sub_bidang', \DB::raw('count(*) as project_count'))
+            ->groupBy('pic_sub_bidang')
             ->orderByRaw('LOWER(pic_sub_bidang)')
-            ->pluck('pic_sub_bidang');
+            ->get();
 
-        return view('regions.index', compact('picSubBidangs'));
+        return view('regions.index', compact('regions'));
     }
 
     public function getProjects($picSubBidang)

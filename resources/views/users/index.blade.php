@@ -3,117 +3,214 @@
 @section('title', 'Manajemen Pengguna')
 
 @section('content')
-<div class="py-12">
-    <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-        <div class="mb-6 flex justify-between items-center">
-            <h1 class="text-2xl font-bold text-gray-900">Manajemen Pengguna</h1>
-            <button onclick="document.getElementById('createModal').classList.remove('hidden')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md">
-                + Tambah Pengguna
+<div class="py-12 bg-slate-50 min-h-screen" x-data="{ openModal: false, userRole: '' }">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <!-- Header Section -->
+        <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-900">Manajemen Pengguna</h1>
+                <p class="mt-1 text-slate-500">Kelola akses dan peranan pengguna dalam sistem.</p>
+            </div>
+            <button @click="openModal = true" class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                </svg>
+                Tambah Pengguna
             </button>
         </div>
 
-        <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">PTL</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Wilayah</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @forelse($users as $user)
-                    <tr>
-                        <td class="px-6 py-4 whitespace-nowrap">{{ $user->name }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap">{{ $user->email }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
-                                @if($user->role === 'Admin') bg-purple-100 text-purple-800
-                                @elseif($user->role === 'Staff Aktivasi') bg-blue-100 text-blue-800
-                                @elseif($user->role === 'PTL') bg-green-100 text-green-800
-                                @else bg-gray-100 text-gray-800 @endif">
-                                {{ $user->role }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">{{ $user->ptl_name ?? '-' }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap">{{ $user->region->name ?? '-' }}</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <form action="{{ route('users.destroy', $user) }}" method="POST" onsubmit="return confirm('Yakin hapus?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:text-red-900">Hapus</button>
-                            </form>
-                        </td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="6" class="px-6 py-4 text-center text-gray-500">Belum ada pengguna</td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        @if(session('success'))
+        <div class="mb-6 p-4 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 rounded-r-lg shadow-sm">
+            {{ session('success') }}
+        </div>
+        @endif
+
+        @if(session('error'))
+        <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-r-lg shadow-sm">
+            {{ session('error') }}
+        </div>
+        @endif
+
+        <!-- Table Container -->
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50">
+                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest border-b border-slate-100">Nama</th>
+                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest border-b border-slate-100">Email</th>
+                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest border-b border-slate-100">Role</th>
+                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest border-b border-slate-100">PTL</th>
+                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest border-b border-slate-100">Wilayah</th>
+                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-widest border-b border-slate-100 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($users as $user)
+                        <tr class="hover:bg-slate-50/50 transition-colors duration-150">
+                            <td class="px-6 py-4">
+                                <span class="block text-sm font-semibold text-slate-900">{{ $user->name }}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-sm text-slate-500">{{ $user->email }}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                @php
+                                    $badgeClasses = [
+                                        'Admin' => 'bg-purple-100 text-purple-700',
+                                        'Staff Aktivasi' => 'bg-blue-100 text-blue-700',
+                                        'PTL' => 'bg-emerald-100 text-emerald-700',
+                                        'General Manager' => 'bg-amber-100 text-amber-700',
+                                    ][$user->role] ?? 'bg-slate-100 text-slate-700';
+                                @endphp
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $badgeClasses }}">
+                                    {{ $user->role }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-sm text-slate-600">{{ $user->ptl_name ?? '-' }}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-sm text-slate-600">{{ $user->region->name ?? '-' }}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <div class="flex justify-center items-center gap-2">
+                                    <form action="{{ route('users.destroy', $user) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors duration-200" title="Hapus Pengguna">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="6" class="px-6 py-12 text-center">
+                                <div class="flex flex-col items-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-slate-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                                    </svg>
+                                    <p class="text-slate-500 font-medium">Belum ada pengguna terdaftar.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Creation Modal -->
+    <div x-show="openModal" 
+         class="fixed inset-0 z-50 overflow-y-auto" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         style="display: none;">
+        
+        <!-- Backdrop -->
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"></div>
+
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div x-show="openModal"
+                 @click.away="openModal = false"
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100"
+                 x-transition:leave="transition ease-in duration-200"
+                 x-transition:leave-start="opacity-100 scale-100"
+                 x-transition:leave-end="opacity-0 scale-95"
+                 class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 overflow-hidden border border-slate-100">
+                
+                <div class="mb-6">
+                    <h3 class="text-xl font-bold text-slate-900">Tambah Pengguna Baru</h3>
+                    <p class="text-sm text-slate-500 mt-1">Lengkapi informasi untuk mendaftarkan pengguna baru.</p>
+                </div>
+
+                <form action="{{ route('users.store') }}" method="POST" class="space-y-5">
+                    @csrf
+                    
+                    <div>
+                        <label for="name" class="block text-sm font-bold text-slate-700 mb-1">Nama Lengkap</label>
+                        <input type="text" name="name" id="name" required 
+                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                               placeholder="Masukkan nama lengkap">
+                    </div>
+
+                    <div>
+                        <label for="email" class="block text-sm font-bold text-slate-700 mb-1">Email</label>
+                        <input type="email" name="email" id="email" required 
+                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                               placeholder="nama@email.com">
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-sm font-bold text-slate-700 mb-1">Password</label>
+                        <input type="password" name="password" id="password" required 
+                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                               placeholder="••••••••">
+                    </div>
+
+                    <div>
+                        <label for="role" class="block text-sm font-bold text-slate-700 mb-1">Peranan (Role)</label>
+                        <select name="role" id="role" required x-model="userRole"
+                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                            <option value="">Pilih Role</option>
+                            <option value="Admin">Admin</option>
+                            <option value="Staff Aktivasi">Staff Aktivasi</option>
+                            <option value="General Manager">General Manager</option>
+                            <option value="PTL">PTL</option>
+                        </select>
+                    </div>
+
+                    <!-- Conditional Nama PTL Field -->
+                    <div x-show="userRole === 'PTL'" 
+                         x-transition:enter="transition ease-out duration-300"
+                         x-transition:enter-start="opacity-0 -translate-y-2"
+                         x-transition:enter-end="opacity-100 translate-y-0">
+                        <label for="ptl_name" class="block text-sm font-bold text-slate-700 mb-1">Nama PTL</label>
+                        <select name="ptl_name" id="ptl_name" :required="userRole === 'PTL'"
+                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                            <option value="">- Pilih Nama PTL -</option>
+                            @foreach($ptlNames as $name)
+                            <option value="{{ $name }}">{{ $name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="region_id" class="block text-sm font-bold text-slate-700 mb-1">Wilayah (Optional)</label>
+                        <select name="region_id" id="region_id"
+                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                            <option value="">Pilih Wilayah</option>
+                            @foreach($regions as $region)
+                            <option value="{{ $region->id }}">{{ $region->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3 pt-4">
+                        <button type="button" @click="openModal = false"
+                                class="px-5 py-2 text-sm font-semibold text-slate-500 hover:text-slate-700 transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit" 
+                                class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg shadow-sm transition-all duration-200">
+                            Simpan Pengguna
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 </div>
-
-<!-- Create Modal -->
-<div id="createModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
-    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
-        <h3 class="text-lg font-semibold mb-4">Tambah Pengguna</h3>
-        <form action="{{ route('users.store') }}" method="POST">
-            @csrf
-            <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700">Nama</label>
-                <input type="text" name="name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-            </div>
-            <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700">Email</label>
-                <input type="email" name="email" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-            </div>
-            <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700">Password</label>
-                <input type="password" name="password" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-            </div>
-            <div class="mb-4">
-                <label class="block text-sm font-medium text-gray-700">Role</label>
-                <select name="role" id="userRole" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" onchange="togglePtlField()">
-                    <option value="Admin">Admin</option>
-                    <option value="Staff Aktivasi">Staff Aktivasi</option>
-                    <option value="General Manager">General Manager</option>
-                    <option value="PTL">PTL</option>
-                </select>
-            </div>
-            <div id="ptlField" class="mb-4 hidden">
-                <label class="block text-sm font-medium text-gray-700">Nama PTL</label>
-                <select name="ptl_name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-                    <option value="">- Pilih PTL -</option>
-                    @foreach($ptlNames as $name)
-                    <option value="{{ $name }}">{{ $name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="flex justify-end gap-2">
-                <button type="button" onclick="document.getElementById('createModal').classList.add('hidden')" class="px-4 py-2 bg-gray-300 rounded-md">Batal</button>
-                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md">Simpan</button>
-            </div>
-        </form>
-    </div>
-</div>
 @endsection
-
-@push('scripts')
-<script>
-function togglePtlField() {
-    var role = document.getElementById('userRole').value;
-    var ptlField = document.getElementById('ptlField');
-    if (role === 'PTL') {
-        ptlField.classList.remove('hidden');
-    } else {
-        ptlField.classList.add('hidden');
-    }
-}
-</script>
-@endpush

@@ -3,216 +3,194 @@
 @section('title', 'Import Data Proyek')
 
 @section('content')
-<div class="py-12">
-    <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-gray-900">Import Data Proyek dari Excel</h1>
-            <p class="mt-2 text-gray-600">Upload file Excel untuk mengimpor data proyek</p>
+<div class="py-12 bg-slate-50 min-h-screen font-inter">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-slate-900">Import Data Proyek</h1>
+            <p class="mt-2 text-slate-600">Unggah file Excel untuk memperbarui basis data proyek Anda secara efisien.</p>
         </div>
 
-        {{-- Error Messages --}}
-        @if(session('error'))
-        <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6">
-            <div class="flex">
-                <div class="flex-shrink-0">
-                    <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
-                    </svg>
-                </div>
-                <div class="ml-3">
-                    <p class="text-sm text-red-700">{{ session('error') }}</p>
-                </div>
+        <!-- Recent Activity/Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-[16px] border border-slate-100 shadow-sm transition-all hover:shadow-md">
+                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Total Proyek</p>
+                <p class="text-3xl font-bold text-slate-900 mt-2">{{ \App\Models\Project::count() }}</p>
+            </div>
+            <div class="bg-white p-6 rounded-[16px] border border-slate-100 shadow-sm transition-all hover:shadow-md">
+                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Selesai</p>
+                <p class="text-3xl font-bold text-green-600 mt-2">{{ \App\Models\Project::where('status', 'Selesai')->count() }}</p>
+            </div>
+            <div class="bg-white p-6 rounded-[16px] border border-slate-100 shadow-sm transition-all hover:shadow-md">
+                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Terkendala</p>
+                <p class="text-3xl font-bold text-yellow-500 mt-2">{{ \App\Models\Project::where('status', 'Terkendala')->count() }}</p>
+            </div>
+            <div class="bg-white p-6 rounded-[16px] border border-slate-100 shadow-sm transition-all hover:shadow-md">
+                <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Overdue</p>
+                <p class="text-3xl font-bold text-red-500 mt-2">{{ \App\Models\Project::where('aging_level', 'Overdue')->count() }}</p>
             </div>
         </div>
-        @endif
 
-        @if(session('success'))
-        <div class="bg-green-50 border-l-4 border-green-500 p-4 mb-6">
-            <div class="flex">
+        <!-- Alerts -->
+        @if(session('error') || $errors->any())
+        <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-[12px] mb-8 shadow-sm">
+            <div class="flex items-start">
                 <div class="flex-shrink-0">
-                    <svg class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                    <svg class="h-6 w-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </div>
                 <div class="ml-3">
-                    <p class="text-sm text-green-700">{{ session('success') }}</p>
-                </div>
-            </div>
-        </div>
-        @endif
-
-        @if($errors->any())
-        <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6">
-            <div class="flex">
-                <div class="flex-shrink-0">
-                    <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
-                    </svg>
-                </div>
-                <div class="ml-3">
-                    <ul class="text-sm text-red-700 list-disc list-inside">
+                    <p class="text-sm text-red-700 font-medium">
+                        {{ session('error') ?: 'Ditemukan beberapa kesalahan pada file Anda:' }}
+                    </p>
+                    @if($errors->any())
+                    <ul class="mt-2 text-sm text-red-600 list-disc list-inside">
                         @foreach($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
+                    @endif
                 </div>
             </div>
         </div>
         @endif
 
-        <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-            <div class="p-6">
-                <form action="{{ route('import.preview') }}" method="POST" enctype="multipart/form-data" id="uploadForm" class="space-y-6">
-                    @csrf
-
-                    <!-- Drag & Drop Zone -->
-                    <div class="relative">
-                        <div
-                            id="dropZone"
-                            class="border-2 border-dashed border-gray-300 bg-gray-50 rounded-lg p-8 text-center transition-colors cursor-pointer hover:border-gray-400"
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Upload Section -->
+            <div class="lg:col-span-2 space-y-8">
+                <div class="bg-white p-8 rounded-[16px] border border-slate-100 shadow-sm">
+                    <form action="{{ route('import.preview') }}" method="POST" enctype="multipart/form-data" id="uploadForm" x-data="fileUpload()">
+                        @csrf
+                        
+                        <!-- Drag & Drop Zone -->
+                        <div 
+                            @click="$refs.fileInput.click()"
+                            @dragover.prevent="dragover = true"
+                            @dragleave.prevent="dragover = false"
+                            @drop.prevent="handleDrop($event)"
+                            :class="{'border-blue-500 bg-blue-50': dragover, 'border-slate-200 bg-slate-50': !dragover}"
+                            class="relative group border-2 border-dashed rounded-[16px] p-12 text-center transition-all cursor-pointer hover:border-blue-400 hover:bg-slate-50"
                         >
                             <input
-                                id="fileInput"
+                                x-ref="fileInput"
                                 type="file"
                                 name="file"
                                 accept=".xlsx,.xls"
                                 class="hidden"
+                                @change="handleFileSelect($event)"
                             >
 
-                            <div id="uploadPrompt">
-                                <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
-                                    <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            <!-- Cloud Icon -->
+                            <div class="mb-4 flex justify-center text-slate-400 group-hover:text-blue-500 transition-colors">
+                                <svg class="w-16 h-16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                                 </svg>
-                                <p class="mt-2 text-sm text-gray-600">
-                                    <span class="font-medium text-blue-600">Klik untuk upload</span> atau drag & drop file Excel
-                                </p>
-                                <p class="mt-1 text-xs text-gray-500">
-                                    Format: .xlsx atau .xls (max 10MB)
-                                </p>
                             </div>
 
-                            <div id="fileSelected" class="hidden flex items-center justify-center space-x-3">
-                                <svg class="h-10 w-10 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                <div class="text-left">
-                                    <p class="text-sm font-medium text-gray-900" id="fileName"></p>
-                                    <p class="text-xs text-gray-500" id="fileSize"></p>
-                                </div>
-                                <button type="button" id="removeFile" class="text-red-500 hover:text-red-700">
-                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            <div x-show="!file">
+                                <p class="text-lg font-semibold text-slate-900">Klik untuk unggah atau seret file ke sini</p>
+                                <p class="mt-2 text-sm text-slate-500">Mendukung format .xlsx dan .xls (Maksimal 10MB)</p>
+                            </div>
+
+                            <div x-show="file" x-cloak class="flex flex-col items-center">
+                                <div class="flex items-center space-x-3 bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+                                    <svg class="w-8 h-8 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd" />
                                     </svg>
-                                </button>
+                                    <div class="text-left">
+                                        <p class="text-sm font-bold text-slate-900" x-text="file.name"></p>
+                                        <p class="text-xs text-slate-500" x-text="formatBytes(file.size)"></p>
+                                    </div>
+                                    <button type="button" @click.stop="removeFile()" class="p-2 text-slate-400 hover:text-red-500 rounded-full hover:bg-red-50">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                        </svg>
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <script>
-                    (function() {
-                        const dropZone = document.getElementById('dropZone');
-                        const fileInput = document.getElementById('fileInput');
-                        const uploadPrompt = document.getElementById('uploadPrompt');
-                        const fileSelected = document.getElementById('fileSelected');
-                        const fileName = document.getElementById('fileName');
-                        const fileSize = document.getElementById('fileSize');
-                        const removeFile = document.getElementById('removeFile');
-
-                        dropZone.addEventListener('click', function(e) {
-                            if (e.target.id !== 'removeFile' && !e.target.closest('#removeFile')) {
-                                fileInput.click();
-                            }
-                        });
-
-                        fileInput.addEventListener('change', function() {
-                            if (this.files && this.files[0]) {
-                                showFile(this.files[0]);
-                            }
-                        });
-
-                        dropZone.addEventListener('dragover', function(e) {
-                            e.preventDefault();
-                            this.classList.add('border-blue-500', 'bg-blue-50');
-                        });
-
-                        dropZone.addEventListener('dragleave', function(e) {
-                            e.preventDefault();
-                            this.classList.remove('border-blue-500', 'bg-blue-50');
-                        });
-
-                        dropZone.addEventListener('drop', function(e) {
-                            e.preventDefault();
-                            this.classList.remove('border-blue-500', 'bg-blue-50');
-                            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                                fileInput.files = e.dataTransfer.files;
-                                showFile(e.dataTransfer.files[0]);
-                            }
-                        });
-
-                        removeFile.addEventListener('click', function(e) {
-                            e.stopPropagation();
-                            fileInput.value = '';
-                            uploadPrompt.classList.remove('hidden');
-                            fileSelected.classList.add('hidden');
-                        });
-
-                        function showFile(file) {
-                            fileName.textContent = file.name;
-                            fileSize.textContent = (file.size / 1024).toFixed(2) + ' KB';
-                            uploadPrompt.classList.add('hidden');
-                            fileSelected.classList.remove('hidden');
-                        }
-                    })();
-                    </script>
-
-                    <div class="bg-blue-50 border-l-4 border-blue-500 p-4">
-                        <div class="flex">
-                            <div class="flex-shrink-0">
-                                <svg class="h-5 w-5 text-blue-400" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                        <div class="mt-8 flex justify-end">
+                            <button 
+                                type="submit" 
+                                :disabled="!file"
+                                :class="{'opacity-50 cursor-not-allowed': !file}"
+                                class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-blue-200 transition-all flex items-center"
+                            >
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                 </svg>
-                            </div>
-                            <div class="ml-3">
-                                <p class="text-sm text-blue-700">
-                                    <strong>Format Kolom Excel (17 kolom strict):</strong><br>
-                                    IDPA, namaProduk, alamat, customerName, CREATEDDATE, CREATEDON, jenisMutasi, TargetAktivasi, statusPA, namaPTL, picSubBidang, Disposisi PTL, Konfirmasi PTL, Kendala PA, Aging, Target RFS, NOTE WEEKLY PROGRESS.</p>
-                            </div>
+                                Preview Data
+                            </button>
                         </div>
-                    </div>
-
-                    <div>
-                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md">
-                            Preview Data
-                        </button>
-                    </div>
-                </form>
+                    </form>
+                </div>
             </div>
-        </div>
 
-        <!-- Recent Imports -->
-        <div class="mt-8 bg-white overflow-hidden shadow-sm sm:rounded-lg">
-            <div class="p-6">
-                <h2 class="text-lg font-semibold text-gray-900 mb-4">Statistik Data</h2>
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <p class="text-sm text-gray-500">Total Proyek (IDPA)</p>
-                        <p class="text-2xl font-bold text-gray-900">{{ \App\Models\Project::count() }}</p>
+            <!-- Instructional Sidebar -->
+            <div class="lg:col-span-1 space-y-6">
+                <div class="bg-blue-50 p-6 rounded-[16px] border border-blue-100 shadow-sm">
+                    <div class="flex items-center mb-4 text-blue-800">
+                        <svg class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <h3 class="font-bold text-lg">Petunjuk Import</h3>
                     </div>
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <p class="text-sm text-gray-500">PA Selesai</p>
-                        <p class="text-2xl font-bold text-green-600">{{ \App\Models\Project::where('status', 'Selesai')->count() }}</p>
-                    </div>
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <p class="text-sm text-gray-500">PA Terkendala</p>
-                        <p class="text-2xl font-bold text-yellow-600">{{ \App\Models\Project::where('status', 'Terkendala')->count() }}</p>
-                    </div>
-                    <div class="bg-gray-50 p-4 rounded-lg">
-                        <p class="text-sm text-gray-500">PA Overdue</p>
-                        <p class="text-2xl font-bold text-red-600">{{ \App\Models\Project::where('aging_level', 'Overdue')->count() }}</p>
+                    <p class="text-sm text-blue-700 leading-relaxed">
+                        Pastikan file Excel Anda memiliki <strong>17 kolom</strong> berikut dengan urutan yang tepat untuk memastikan data terproses dengan benar:
+                    </p>
+                    <div class="mt-4 grid grid-cols-1 gap-2">
+                        @foreach(['IDPA', 'namaProduk', 'alamat', 'customerName', 'CREATEDDATE', 'CREATEDON', 'jenisMutasi', 'TargetAktivasi', 'statusPA', 'namaPTL', 'picSubBidang', 'Disposisi PTL', 'Konfirmasi PTL', 'Kendala PA', 'Aging', 'Target RFS', 'NOTE WEEKLY PROGRESS'] as $col)
+                        <div class="flex items-center text-xs font-medium text-blue-600 bg-white/50 px-3 py-1.5 rounded-lg border border-blue-100">
+                            <span class="w-4 h-4 bg-blue-500 text-white rounded-full flex items-center justify-center text-[10px] mr-2 shrink-0">{{ $loop->iteration }}</span>
+                            {{ $col }}
+                        </div>
+                        @endforeach
                     </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+function fileUpload() {
+    return {
+        dragover: false,
+        file: null,
+        handleFileSelect(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                this.file = files[0];
+            }
+        },
+        handleDrop(event) {
+            this.dragover = false;
+            const files = event.dataTransfer.files;
+            if (files.length > 0) {
+                this.file = files[0];
+                this.$refs.fileInput.files = files;
+            }
+        },
+        removeFile() {
+            this.file = null;
+            this.$refs.fileInput.value = '';
+        },
+        formatBytes(bytes, decimals = 2) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+    }
+}
+</script>
+
+<style>
+    [x-cloak] { display: none !important; }
+</style>
 @endsection

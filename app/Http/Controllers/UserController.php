@@ -14,7 +14,8 @@ class UserController extends Controller
     {
         $users = User::with('region')->orderBy('name')->get();
         $ptlNames = $this->getPtlNames();
-        return view('users.index', compact('users', 'ptlNames'));
+        $regions = Region::orderBy('name')->get();
+        return view('users.index', compact('users', 'ptlNames', 'regions'));
     }
 
     /**

@@ -8,16 +8,16 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RoleMiddleware
 {
-    public function handle(Request $request, Closure $next, string $roles): Response
+    public function handle(Request $request, Closure $next, ...$roles): Response
     {
         if (!$request->user()) {
             abort(403);
         }
 
-        // Support multiple roles separated by comma, case-insensitive
+        // Variadic operator otomatis memparsing string yang dipisah koma menjadi array
         $allowedRoles = array_map(function($role) {
             return strtolower(trim($role));
-        }, explode(',', $roles));
+        }, $roles);
 
         $userRole = strtolower(trim($request->user()->role));
 
