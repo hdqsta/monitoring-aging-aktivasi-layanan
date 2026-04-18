@@ -76,18 +76,17 @@
                     </select>
                 </div>
                 <div class="w-40">
-                    <label class="block text-xs font-medium text-gray-500 mb-1">Status PA</label>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Kendala PA</label>
                     <select name="pa_status" class="w-full rounded-md border-gray-300 shadow-sm text-sm">
-                        <option value="">Semua Status PA</option>
-                        <option value="Draft" {{ request('pa_status') == 'Draft' ? 'selected' : '' }}>Draft</option>
-                        <option value="Submitted" {{ request('pa_status') == 'Submitted' ? 'selected' : '' }}>Submitted</option>
-                        <option value="Approved" {{ request('pa_status') == 'Approved' ? 'selected' : '' }}>Approved</option>
-                        <option value="Rejected" {{ request('pa_status') == 'Rejected' ? 'selected' : '' }}>Rejected</option>
+                        <option value="">Semua Kendala</option>
+                        @foreach($paConstraints as $constraint)
+                        <option value="{{ $constraint }}" {{ request('pa_status') == $constraint ? 'selected' : '' }}>{{ $constraint }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div class="flex gap-2">
                     <button type="submit" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md text-sm">Filter</button>
-                    @if(request()->has('search') || request()->has('wilayah') || request()->has('status') || request()->has('aging_level') || request()->has('pa_status'))
+                    @if(request()->has('search') || request()->has('wilayah') || request()->has('status') || request()->has('aging_level') || request()->has('pa_status') || request()->has('filter'))
                     <a href="{{ route('projects.index') }}" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md text-sm">Reset</a>
                     @endif
                 </div>
@@ -117,7 +116,8 @@
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">PTL</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Disposisi PTL</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Kendala PA</th>
-                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Aging</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Umur (Hari)</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Overdue</th>
                             <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase whitespace-nowrap">Status</th>
                         </tr>
                     </thead>
@@ -160,16 +160,13 @@
                             <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $project->ptl_disposition ?? '-' }}</td>
                             <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">{{ $project->pa_constraint ?? '-' }}</td>
                             <td class="px-4 py-3 whitespace-nowrap">
-                                @if($project->aging_level === 'On Track')
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">{{ $project->aging ?? 0 }} hari</span>
-                                @elseif($project->aging_level === 'Warning')
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">{{ $project->aging ?? 0 }} hari</span>
-                                @elseif($project->aging_level === 'Critical')
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-orange-100 text-orange-800">{{ $project->aging ?? 0 }} hari</span>
-                                @elseif($project->aging_level === 'Overdue')
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">{{ $project->aging ?? 0 }} hari</span>
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">{{ $project->aging_days }} hari</span>
+                            </td>
+                            <td class="px-4 py-3 whitespace-nowrap">
+                                @if($project->overdue_days > 0)
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">{{ $project->overdue_days }} hari</span>
                                 @else
-                                <span class="text-gray-400">-</span>
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">-</span>
                                 @endif
                             </td>
                             <td class="px-4 py-3 whitespace-nowrap">

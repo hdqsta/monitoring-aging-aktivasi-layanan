@@ -11,7 +11,9 @@
       "Bash(ls:*)",
       "Bash(cd:*)",
       "Bash(composer update:*)",
-      "Bash(claude plugin:*)"
+      "Bash(claude plugin:*)",
+      "Bash(curl:*)",
+      "Bash(del:*)"
     ]
   }
 }

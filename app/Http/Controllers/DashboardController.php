@@ -34,9 +34,15 @@ class DashboardController extends Controller
             'overdue' => $projects->where('sla_status', 'Overdue')->count(),
         ];
 
-        // Proyek aging kritis (Top 10)
-        $criticalProjects = $projects
-            ->whereIn('sla_status', ['Warning', 'Critical', 'Overdue'])
+        // Proyek umur tertinggi (Top 10) - sorted by aging_days
+        $oldestProjects = $projects
+            ->where('status', '!=', 'Selesai')
+            ->sortByDesc('aging_days')
+            ->take(10);
+
+        // Proyek overdue (Top 10) - sorted by overdue_days
+        $overdueProjects = $projects
+            ->filter(function($p) { return $p->overdue_days > 0; })
             ->sortByDesc('overdue_days')
             ->take(10);
 
@@ -81,6 +87,6 @@ class DashboardController extends Controller
             $completionData[] = $monthlyCompletion->where('month', $month)->first()?->count ?? 0;
         }
 
-        return view('dashboard.index', compact('stats', 'criticalProjects', 'picSubBidangData', 'statusData', 'months', 'completionData', 'paConstraintData'));
+        return view('dashboard.index', compact('stats', 'oldestProjects', 'overdueProjects', 'picSubBidangData', 'statusData', 'months', 'completionData', 'paConstraintData'));
     }
 }

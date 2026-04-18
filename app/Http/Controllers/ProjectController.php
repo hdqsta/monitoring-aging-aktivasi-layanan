@@ -36,11 +36,30 @@ class ProjectController extends Controller
         }
 
         if ($request->aging_level) {
-            $query->where('aging_level', $request->aging_level);
+            $settings = \App\Models\AgingSetting::first();
+            $warning = $settings?->warning_days ?? 7;
+            $critical = $settings?->critical_days ?? 14;
+            $overdue = $settings?->overdue_days ?? 30;
+
+            if ($request->aging_level === 'On Track') {
+                $query->where('aging_days', '<=', $warning);
+            } elseif ($request->aging_level === 'Warning') {
+                $query->whereBetween('aging_days', [$warning + 1, $critical]);
+            } elseif ($request->aging_level === 'Critical') {
+                $query->whereBetween('aging_days', [$critical + 1, $overdue]);
+            } elseif ($request->aging_level === 'Overdue') {
+                $query->where('aging_days', '>', $overdue);
+            }
         }
 
         if ($request->pa_status) {
-            $query->where('pa_status', 'like', "%{$request->pa_status}%");
+            $query->where('pa_constraint', 'like', "%{$request->pa_status}%");
+        }
+
+        // Filter overdue: target_activation < today and status != Selesai
+        if ($request->filter === 'overdue') {
+            $query->where('target_activation', '<', now()->toDateString())
+                  ->where('status', '!=', 'Selesai');
         }
 
         $projects = $query->orderByDesc('created_at')->paginate(20);
@@ -52,7 +71,14 @@ class ProjectController extends Controller
             ->orderBy('pic_sub_bidang')
             ->pluck('pic_sub_bidang');
 
-        return view('projects.index', compact('projects', 'picSubBidangs'));
+        // Get unique pa_constraint for filter dropdown
+        $paConstraints = Project::whereNotNull('pa_constraint')
+            ->where('pa_constraint', '!=', '')
+            ->distinct()
+            ->orderBy('pa_constraint')
+            ->pluck('pa_constraint');
+
+        return view('projects.index', compact('projects', 'picSubBidangs', 'paConstraints'));
     }
 
     public function bulkDelete(Request $request)
@@ -101,11 +127,29 @@ class ProjectController extends Controller
             }
 
             if ($request->aging_level) {
-                $query->where('aging_level', $request->aging_level);
+                $settings = \App\Models\AgingSetting::first();
+                $warning = $settings?->warning_days ?? 7;
+                $critical = $settings?->critical_days ?? 14;
+                $overdue = $settings?->overdue_days ?? 30;
+
+                if ($request->aging_level === 'On Track') {
+                    $query->where('aging_days', '<=', $warning);
+                } elseif ($request->aging_level === 'Warning') {
+                    $query->whereBetween('aging_days', [$warning + 1, $critical]);
+                } elseif ($request->aging_level === 'Critical') {
+                    $query->whereBetween('aging_days', [$critical + 1, $overdue]);
+                } elseif ($request->aging_level === 'Overdue') {
+                    $query->where('aging_days', '>', $overdue);
+                }
             }
 
             if ($request->pa_status) {
-                $query->where('pa_status', 'like', "%{$request->pa_status}%");
+                $query->where('pa_constraint', 'like', "%{$request->pa_status}%");
+            }
+
+            if ($request->filter === 'overdue') {
+                $query->where('target_activation', '<', now()->toDateString())
+                      ->where('status', '!=', 'Selesai');
             }
 
             $count = $query->count();

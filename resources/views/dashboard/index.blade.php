@@ -112,7 +112,7 @@
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-6">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-sm font-semibold text-gray-900 uppercase tracking-wide">Status Aging Proyek</h2>
-                <span class="text-xs text-gray-500">Berdasarkan target aktivasi</span>
+                <span class="text-xs text-gray-500">Berdasarkan umur proyek (hari ini - created_on)</span>
             </div>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {{-- On Track --}}
@@ -186,7 +186,7 @@
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
                 <div class="flex items-center justify-between mb-4">
                     <h3 class="text-sm font-semibold text-gray-900">Distribusi Level Aging</h3>
-                    <span class="text-xs text-gray-400">Berdasarkan target</span>
+                    <span class="text-xs text-gray-400">Berdasarkan umur proyek</span>
                 </div>
                 @php
                     $nonSelesai = $stats['total'] - $stats['selesai'];
@@ -280,15 +280,15 @@
             </div>
         </div>
 
-        {{-- Critical Projects Table --}}
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        {{-- Proyek Umur Tertinggi Table --}}
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden mb-6">
             <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
                 <div>
-                    <h3 class="text-sm font-semibold text-gray-900">Proyek dengan Aging Tertinggi</h3>
-                    <p class="text-xs text-gray-500 mt-0.5">10 proyek dengan aging kritis yang perlu diprioritaskan</p>
+                    <h3 class="text-sm font-semibold text-gray-900">Proyek Umur Tertinggi</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">10 proyek tertua di sistem (hari ini - created_on)</p>
                 </div>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
-                    Prioritas Tinggi
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                    {{ $oldestProjects->count() }} Proyek
                 </span>
             </div>
             <div class="overflow-x-auto">
@@ -299,20 +299,15 @@
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Pelanggan</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Wilayah</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Aging (Hari)</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Umur (Hari)</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Level</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
-                        @forelse($criticalProjects as $index => $project)
-                        <tr class="hover:bg-gray-50 transition-colors {{ $index < 3 ? 'bg-red-50/30' : '' }}">
+                        @forelse($oldestProjects as $index => $project)
+                        <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    @if($index < 3)
-                                    <span class="flex-shrink-0 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center mr-2 font-bold">{{ $index + 1 }}</span>
-                                    @endif
-                                    <span class="text-sm font-medium text-gray-900">{{ $project->project_number }}</span>
-                                </div>
+                                <span class="text-sm font-medium text-gray-900">{{ $project->project_number }}</span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="text-sm text-gray-900">{{ $project->customer_name }}</div>
@@ -361,25 +356,102 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
-                                <div class="flex flex-col items-center">
-                                    <div class="h-12 w-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
-                                        <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                        </svg>
-                                    </div>
-                                    <p class="text-sm text-gray-500">Tidak ada proyek dengan aging kritis</p>
-                                    <p class="text-xs text-gray-400 mt-1">Semua proyek berjalan dengan baik</p>
-                                </div>
-                            </td>
+                            <td colspan="6" class="px-6 py-12 text-center text-sm text-gray-500">Tidak ada proyek</td>
+                        </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-            @if($criticalProjects->isNotEmpty())
+        </div>
+
+        {{-- Proyek Overdue Table --}}
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-900">Proyek Overdue</h3>
+                    <p class="text-xs text-gray-500 mt-0.5">Proyek yang melewati target aktivasi (target_activation &lt; hari ini)</p>
+                </div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                    {{ $overdueProjects->count() }} Proyek
+                </span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">No. Proyek</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Pelanggan</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Target Aktivasi</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Overdue</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        @forelse($overdueProjects as $index => $project)
+                        <tr class="hover:bg-gray-50 transition-colors {{ $index < 3 ? 'bg-red-50/30' : '' }}">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    @if($index < 3)
+                                    <span class="flex-shrink-0 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center mr-2 font-bold">{{ $index + 1 }}</span>
+                                    @endif
+                                    <span class="text-sm font-medium text-gray-900">{{ $project->project_number }}</span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900">{{ $project->customer_name }}</div>
+                                <div class="text-xs text-gray-500">{{ $project->product_name }}</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900">{{ $project->target_activation?->format('d M Y') ?? '-' }}</div>
+                                <div class="text-xs text-gray-500">{{ $project->created_on?->format('d M Y') ?? '-' }}</div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                @if($project->status === 'On Progress')
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>
+                                    On Progress
+                                </span>
+                                @elseif($project->status === 'Terkendala')
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-red-500 mr-1.5"></span>
+                                    Terkendala
+                                </span>
+                                @else
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span>
+                                    Selesai
+                                </span>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <span class="text-sm font-semibold text-red-600">{{ $project->overdue_days }}</span>
+                                    <span class="text-xs text-gray-500 ml-1">hari</span>
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="5" class="px-6 py-12 text-center">
+                                <div class="flex flex-col items-center">
+                                    <div class="h-12 w-12 bg-emerald-100 rounded-full flex items-center justify-center mb-3">
+                                        <svg class="h-6 w-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                    </div>
+                                    <p class="text-sm text-gray-500">Tidak ada proyek overdue</p>
+                                    <p class="text-xs text-gray-400 mt-1">Semua proyek tepat waktu</p>
+                                </div>
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            @if($overdueProjects->isNotEmpty())
             <div class="px-6 py-3 bg-gray-50 border-t border-gray-100">
-                <a href="{{ route('projects.index') }}?aging_level=Critical,Overdue" class="text-xs font-medium text-blue-600 hover:text-blue-800 flex items-center justify-center">
-                    Lihat semua proyek kritis
+                <a href="{{ route('projects.index') }}?filter=overdue" class="text-xs font-medium text-blue-600 hover:text-blue-800 flex items-center justify-center">
+                    Lihat semua proyek overdue
                     <svg class="ml-1 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                 </a>
             </div>

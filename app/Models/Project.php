@@ -41,11 +41,14 @@ class Project extends Model
         'target_activation' => 'date',
         'target_rfs' => 'date',
         'created_date' => 'date',
+        'created_on' => 'datetime',
     ];
 
         protected $appends = [
-            'overdue_days', 
-            'days_to_target', 
+            'aging_days',
+            'aging_level',
+            'overdue_days',
+            'days_to_target',
             'sla_status'
         ];
 
@@ -91,6 +94,20 @@ class Project extends Model
         return \Carbon\Carbon::parse($value);
     }
 
+    /**
+     * Accessor for created_on to handle both string and Carbon
+     */
+    public function getCreatedOnAttribute($value)
+    {
+        if (empty($value)) {
+            return null;
+        }
+        if ($value instanceof \Carbon\Carbon) {
+            return $value;
+        }
+        return \Carbon\Carbon::parse($value);
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -101,100 +118,138 @@ class Project extends Model
         return $this->hasMany(ProjectConstraint::class);
     }
 
-//    public function calculateAging(): void
-//     {
-//         // 1. Prioritaskan Selesai
-//         if ($this->status === 'Selesai') {
-//             $this->aging_days = 0;
-//             $this->aging_level = 'On Track';
-//             return;
-//         }
-
-//         // 2. Ambil angka absolut dari kolom Aging di Excel
-//         $this->aging_days = !is_null($this->aging) ? (int) $this->aging : 0;
-
-//         $this->updateAgingLevel();
-//     }
-
-    // public function updateAgingLevel(): void
-    // {
-    //     // 3. Paksa threshold sesuai standar Excel Anda (Warning: 7, Critical: 14)
-    //     $settings = AgingSetting::first() ?? new AgingSetting([
-    //         'warning_days' => 7,
-    //         'critical_days' => 14,
-    //         'overdue_days' => 15,
-    //     ]);
-
-    //     $days = (int) $this->aging_days;
-
-    //     if ($days <= 0) {
-    //         $this->aging_level = 'On Track';
-    //     } elseif ($days <= $settings->warning_days) {
-    //         $this->aging_level = 'Warning';
-    //     } elseif ($days <= $settings->critical_days) {
-    //         $this->aging_level = 'Critical';
-    //     } else {
-    //         $this->aging_level = 'Overdue';
-    //     }
-    // }
-
-
-
-    // Fitur 1: Menghitung jumlah hari keterlambatan dari target
-    public function getOverdueDaysAttribute(): int
-    {
-        if ($this->status === 'Selesai' || empty($this->target_date)) {
-            return 0;
-        }
-
-        $targetDate = \Carbon\Carbon::parse($this->target_date)->startOfDay();
-        $today = \Carbon\Carbon::today();
-
-        return $today->gt($targetDate) ? $targetDate->diffInDays($today) : 0;
+/**
+ * Calculate aging days from created_on to today (project age in system)
+ */
+public function getAgingDaysAttribute(): int
+{
+    if (empty($this->created_on)) {
+        return 0;
     }
 
-    // Fitur 2: Menghitung sisa hari menuju batas target aktivasi
-    public function getDaysToTargetAttribute(): int
-    {
-        if ($this->status === 'Selesai' || empty($this->target_date)) {
-            return 0;
-        }
-
-        $targetDate = \Carbon\Carbon::parse($this->target_date)->startOfDay();
-        $today = \Carbon\Carbon::today();
-
-        return $targetDate->gt($today) ? $today->diffInDays($targetDate) : 0;
+    if ($this->status === 'Selesai') {
+        return 0;
     }
 
-    // Status gabungan real-time untuk dasbor
-    public function getSlaStatusAttribute(): string
-    {
-        if ($this->status === 'Selesai') {
-            return 'Selesai';
-        }
+    $createdOn = \Carbon\Carbon::parse($this->created_on)->startOfDay();
+    $today = \Carbon\Carbon::today()->startOfDay();
 
-        if ($this->overdue_days > 0) {
-            return 'Overdue';
-        }
+    return $createdOn->diffInDays($today);
+}
 
-        // Anda dapat mengatur limit ambang batas di sini
-        if ($this->days_to_target <= 3) {
-            return 'Critical';
-        }
+/**
+ * Calculate overdue days: days past target_activation
+ * Only counts when today > target_activation
+ */
+public function getOverdueDaysAttribute(): int
+{
+    if ($this->status === 'Selesai' || empty($this->target_activation)) {
+        return 0;
+    }
 
-        if ($this->days_to_target <= 7) {
-            return 'Warning';
-        }
+    $targetDate = \Carbon\Carbon::parse($this->target_activation)->startOfDay();
+    $today = \Carbon\Carbon::today()->startOfDay();
 
+    if ($today->lte($targetDate)) {
+        return 0;
+    }
+
+    return $targetDate->diffInDays($today);
+}
+
+/**
+ * Days remaining until target activation (positive = future, negative = overdue)
+ */
+public function getDaysToTargetAttribute(): int
+{
+    if (empty($this->target_activation)) {
+        return 0;
+    }
+
+    $targetDate = \Carbon\Carbon::parse($this->target_activation)->startOfDay();
+    $today = \Carbon\Carbon::today()->startOfDay();
+
+    return $targetDate->diffInDays($today, false) * -1;
+}
+
+/**
+ * Determine aging level based on aging_days (project age)
+ */
+public function getAgingLevelAttribute(): string
+{
+    if ($this->status === 'Selesai') {
         return 'On Track';
     }
+
+    if (empty($this->created_on)) {
+        return 'Unscheduled';
+    }
+
+    $settings = AgingSetting::first() ?? new AgingSetting([
+        'warning_days' => 7,
+        'critical_days' => 14,
+        'overdue_days' => 30,
+    ]);
+
+    $days = $this->aging_days;
+
+    if ($days <= $settings->warning_days) {
+        return 'On Track';
+    } elseif ($days <= $settings->critical_days) {
+        return 'Warning';
+    } elseif ($days <= $settings->overdue_days) {
+        return 'Critical';
+    } else {
+        return 'Overdue';
+    }
+}
+
+/**
+ * SLA status alias for aging_level
+ */
+public function getSlaStatusAttribute(): string
+{
+    return $this->aging_level;
+}
 
     public static function boot(): void
     {
         parent::boot();
 
-        // static::saving(function (Project $project) {
-        //     $project->calculateAging();
-        // });
+        static::saving(function (Project $project) {
+            $settings = \App\Models\AgingSetting::first() ?? new \App\Models\AgingSetting([
+                'warning_days' => 7,
+                'critical_days' => 14,
+                'overdue_days' => 30,
+            ]);
+
+            if (empty($project->created_on)) {
+                $project->aging_days = 0;
+                $project->aging_level = 'On Track';
+                return;
+            }
+
+            if ($project->status === 'Selesai') {
+                $project->aging_days = 0;
+                $project->aging_level = 'On Track';
+                return;
+            }
+
+            $createdOn = \Carbon\Carbon::parse($project->created_on)->startOfDay();
+            $today = \Carbon\Carbon::today()->startOfDay();
+            $days = $createdOn->diffInDays($today);
+
+            $project->aging_days = $days;
+
+            if ($days <= $settings->warning_days) {
+                $project->aging_level = 'On Track';
+            } elseif ($days <= $settings->critical_days) {
+                $project->aging_level = 'Warning';
+            } elseif ($days <= $settings->overdue_days) {
+                $project->aging_level = 'Critical';
+            } else {
+                $project->aging_level = 'Overdue';
+            }
+        });
     }
 }
