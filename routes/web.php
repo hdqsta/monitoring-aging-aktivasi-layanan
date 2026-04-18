@@ -27,13 +27,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
         Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
         Route::get('/projects/{project}/detail', [ProjectController::class, 'detail'])->name('projects.detail');
+
+        // Resource route untuk proyek (kecuali index dan show karena sudah ada di atas)
+        Route::resource('projects', ProjectController::class)->except(['index', 'show']);
+
+        // Endpoint khusus untuk update status saja
+        Route::patch('/projects/{project}/status', [ProjectController::class, 'updateStatus'])->name('projects.status.update');
     });
 
     // Routes untuk Admin saja (full CRUD + bulk delete)
     Route::middleware(['role:Admin'])->group(function () {
         Route::delete('/projects/bulk-delete', [ProjectController::class, 'bulkDelete'])->name('projects.bulk-delete');
         Route::delete('/projects/delete-all', [ProjectController::class, 'deleteAll'])->name('projects.delete-all');
-        Route::resource('projects', \App\Http\Controllers\ProjectController::class)->except(['index', 'show']);
         Route::resource('regions', \App\Http\Controllers\RegionController::class)->except(['store', 'edit', 'create', 'show']);
         Route::get('/regions/{picSubBidang}/projects', [RegionController::class, 'getProjects'])->name('regions.projects');
         Route::resource('users', \App\Http\Controllers\UserController::class);

@@ -14,10 +14,14 @@ class RoleMiddleware
             abort(403);
         }
 
-        // Support multiple roles separated by comma
-        $allowedRoles = array_map('trim', explode(',', $roles));
+        // Support multiple roles separated by comma, case-insensitive
+        $allowedRoles = array_map(function($role) {
+            return strtolower(trim($role));
+        }, explode(',', $roles));
 
-        if (!in_array($request->user()->role, $allowedRoles)) {
+        $userRole = strtolower(trim($request->user()->role));
+
+        if (!in_array($userRole, $allowedRoles)) {
             abort(403);
         }
 

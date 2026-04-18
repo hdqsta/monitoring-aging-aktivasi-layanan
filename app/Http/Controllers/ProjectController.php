@@ -37,10 +37,10 @@ class ProjectController extends Controller
         }
 
         if ($request->aging_level) {
-            $settings = \App\Models\AgingSetting::first();
-            $warning = $settings?->warning_days ?? 7;
-            $critical = $settings?->critical_days ?? 14;
-            $overdue = $settings?->overdue_days ?? 30;
+            $settings = \App\Helpers\AgingHelper::getSettings();
+            $warning = $settings->warning_days;
+            $critical = $settings->critical_days;
+            $overdue = $settings->overdue_days;
 
             if ($request->aging_level === 'On Track') {
                 $query->where('aging_days', '<=', $warning);
@@ -142,10 +142,10 @@ class ProjectController extends Controller
             }
 
             if ($request->aging_level) {
-                $settings = \App\Models\AgingSetting::first();
-                $warning = $settings?->warning_days ?? 7;
-                $critical = $settings?->critical_days ?? 14;
-                $overdue = $settings?->overdue_days ?? 30;
+                $settings = \App\Helpers\AgingHelper::getSettings();
+                $warning = $settings->warning_days;
+                $critical = $settings->critical_days;
+                $overdue = $settings->overdue_days;
 
                 if ($request->aging_level === 'On Track') {
                     $query->where('aging_days', '<=', $warning);
@@ -289,6 +289,29 @@ class ProjectController extends Controller
         $project->update($validated);
 
         return redirect()->route('projects.show', $project)->with('success', 'Proyek berhasil diupdate');
+    }
+
+    public function updateStatus(Request $request, Project $project)
+    {
+        if (Gate::denies('update', $project)) {
+            abort(403, 'Unauthorized');
+        }
+
+        $validated = $request->validate([
+            'status' => 'required|in:On Progress,Terkendala,Selesai',
+            'notes' => 'nullable',
+        ]);
+
+        if (isset($validated['status']) && $validated['status'] === 'Selesai' && $project->status !== 'Selesai') {
+            $unresolved = $project->constraints()->where('is_resolved', false)->count();
+            if ($unresolved > 0) {
+                return redirect()->back()->with('error', "Ada {$unresolved} kendala belum resolved")->withInput();
+            }
+        }
+
+        $project->update($validated);
+
+        return redirect()->route('projects.show', $project)->with('success', 'Status proyek berhasil diupdate');
     }
 
     public function destroy(Project $project)

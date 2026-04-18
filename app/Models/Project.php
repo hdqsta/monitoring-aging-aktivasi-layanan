@@ -194,11 +194,7 @@ public function getAgingLevelAttribute(): string
         return 'Unscheduled';
     }
 
-    $settings = AgingSetting::first() ?? new AgingSetting([
-        'warning_days' => 7,
-        'critical_days' => 14,
-        'overdue_days' => 30,
-    ]);
+    $settings = \App\Helpers\AgingHelper::getSettings();
 
     $days = $this->aging_days;
 
@@ -239,11 +235,7 @@ public function getSlaStatusAttribute(): string
                 $project->completion_date = null;
             }
 
-            $settings = \App\Models\AgingSetting::first() ?? new \App\Models\AgingSetting([
-                'warning_days' => 7,
-                'critical_days' => 14,
-                'overdue_days' => 30,
-            ]);
+            $settings = \App\Helpers\AgingHelper::getSettings();
 
             if (empty($project->created_on)) {
                 $project->aging_days = 0;
