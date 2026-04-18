@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class ProjectController extends Controller
 {
@@ -83,6 +84,10 @@ class ProjectController extends Controller
 
     public function bulkDelete(Request $request)
     {
+        if (Gate::denies('bulkDelete')) {
+            abort(403, 'Unauthorized');
+        }
+
         $ids = $request->input('ids', []);
 
         if (empty($ids)) {
@@ -90,7 +95,13 @@ class ProjectController extends Controller
         }
 
         try {
-            $count = Project::whereIn('id', $ids)->delete();
+            $projects = Project::whereIn('id', $ids)->get();
+            $count = $projects->count();
+            $projectNumbers = $projects->pluck('project_number')->take(10)->implode(', ');
+
+            \App\Services\Activity::log("Bulk delete {$count} proyek: {$projectNumbers}" . ($count > 10 ? '...' : ''), 'projects');
+
+            Project::whereIn('id', $ids)->delete();
             return response()->json([
                 'success' => true,
                 'message' => "Berhasil menghapus {$count} proyek"
@@ -105,6 +116,10 @@ class ProjectController extends Controller
 
     public function deleteAll(Request $request)
     {
+        if (Gate::denies('bulkDelete')) {
+            abort(403, 'Unauthorized');
+        }
+
         try {
             $query = Project::query();
 
@@ -157,6 +172,9 @@ class ProjectController extends Controller
             if ($count === 0) {
                 return response()->json(['success' => false, 'message' => 'Tidak ada proyek untuk dihapus']);
             }
+
+            $filters = json_encode($request->only(['search', 'wilayah', 'status', 'aging_level', 'pa_status', 'filter']));
+            \App\Services\Activity::log("Delete all {$count} proyek dengan filter: {$filters}", 'projects');
 
             $query->delete();
 
@@ -236,6 +254,10 @@ class ProjectController extends Controller
 
     public function update(Request $request, Project $project)
     {
+        if (Gate::denies('update', $project)) {
+            abort(403, 'Unauthorized');
+        }
+
         $validated = $request->validate([
             'project_number' => 'required|unique:projects,project_number,' . $project->id,
             'customer_name' => 'required',
@@ -257,6 +279,13 @@ class ProjectController extends Controller
             'status' => 'required|in:On Progress,Terkendala,Selesai',
         ]);
 
+        if (isset($validated['status']) && $validated['status'] === 'Selesai' && $project->status !== 'Selesai') {
+            $unresolved = $project->constraints()->where('is_resolved', false)->count();
+            if ($unresolved > 0) {
+                return redirect()->back()->with('error', "Ada {$unresolved} kendala belum resolved")->withInput();
+            }
+        }
+
         $project->update($validated);
 
         return redirect()->route('projects.show', $project)->with('success', 'Proyek berhasil diupdate');
@@ -264,6 +293,10 @@ class ProjectController extends Controller
 
     public function destroy(Project $project)
     {
+        if (Gate::denies('delete', $project)) {
+            abort(403, 'Unauthorized');
+        }
+
         $project->delete();
         return redirect()->route('projects.index')->with('success', 'Proyek berhasil dihapus');
     }

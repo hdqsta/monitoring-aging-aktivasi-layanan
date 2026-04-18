@@ -34,6 +34,7 @@ class Project extends Model
         'aging_days',
         'aging_level',
         'created_by',
+        'completion_date',
     ];
 
     protected $casts = [
@@ -42,6 +43,7 @@ class Project extends Model
         'target_rfs' => 'date',
         'created_date' => 'date',
         'created_on' => 'datetime',
+        'completion_date' => 'date',
     ];
 
         protected $appends = [
@@ -111,6 +113,13 @@ class Project extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function getRegionAttribute(): object
+    {
+        return (object) [
+            'name' => ucwords(strtolower($this->pic_sub_bidang ?? 'Unknown')),
+        ];
     }
 
     public function constraints(): HasMany
@@ -217,6 +226,19 @@ public function getSlaStatusAttribute(): string
         parent::boot();
 
         static::saving(function (Project $project) {
+            // Status transition: → Selesai
+            if ($project->isDirty('status') && $project->status === 'Selesai') {
+                $project->completion_date = now()->toDateString();
+                $project->aging_days = 0;
+                $project->aging_level = 'On Track';
+                return;
+            }
+
+            // Status transition: FROM Selesai
+            if ($project->isDirty('status') && $project->getOriginal('status') === 'Selesai') {
+                $project->completion_date = null;
+            }
+
             $settings = \App\Models\AgingSetting::first() ?? new \App\Models\AgingSetting([
                 'warning_days' => 7,
                 'critical_days' => 14,

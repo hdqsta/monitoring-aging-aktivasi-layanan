@@ -9,21 +9,11 @@ class RegionController extends Controller
 {
     public function index()
     {
-        // Ambil unique pic_sub_bidang dari details JSON di projects
-        // Ambil semua proyek, lalu ekstrak pic_sub_bidang dari details
-        $projects = Project::whereNotNull('details')
-            ->get();
-
-        $picSubBidangs = $projects
-            ->map(function ($project) {
-                return $project->details['pic_sub_bidang'] ?? null;
-            })
-            ->filter()
-            ->unique()
-            ->values()
-            ->sortBy(function ($item) {
-                return is_string($item) ? strtolower($item) : $item;
-            });
+        $picSubBidangs = Project::whereNotNull('pic_sub_bidang')
+            ->where('pic_sub_bidang', '!=', '')
+            ->distinct()
+            ->orderByRaw('LOWER(pic_sub_bidang)')
+            ->pluck('pic_sub_bidang');
 
         return view('regions.index', compact('picSubBidangs'));
     }
@@ -32,7 +22,7 @@ class RegionController extends Controller
     {
         $originalName = base64_decode($picSubBidang);
 
-        $projects = Project::whereJsonContains('details->pic_sub_bidang', $originalName)
+        $projects = Project::where('pic_sub_bidang', $originalName)
             ->select('id', 'project_number', 'customer_name')
             ->get();
 
@@ -45,7 +35,7 @@ class RegionController extends Controller
         $originalName = base64_decode($picSubBidang);
 
         // Ambil proyek dengan pic_sub_bidang ini
-        $projects = Project::whereJsonContains('details->pic_sub_bidang', $originalName)->get();
+        $projects = Project::where('pic_sub_bidang', $originalName)->get();
 
         if ($projects->isEmpty()) {
             return redirect()->route('regions.index')->with('error', 'Wilayah tidak ditemukan');
@@ -69,7 +59,7 @@ class RegionController extends Controller
         $originalName = base64_decode($picSubBidang);
 
         // Ambil semua proyek dengan pic_sub_bidang ini
-        $projects = Project::whereJsonContains('details->pic_sub_bidang', $originalName)->get();
+        $projects = Project::where('pic_sub_bidang', $originalName)->get();
 
         if ($projects->isEmpty()) {
             return redirect()->route('regions.index')->with('error', 'Wilayah tidak ditemukan');

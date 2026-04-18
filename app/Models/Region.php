@@ -17,10 +17,12 @@ class Region extends Model
         'is_active' => 'boolean',
     ];
 
-    public function projects(): HasMany
-    {
-        return $this->hasMany(Project::class);
-    }
+    // NOTE: projects() relationship removed - region_id column was dropped from projects table
+    // Dashboard uses $project->region->name via Project::getRegionAttribute() instead
+    // public function projects(): HasMany
+    // {
+    //     return $this->hasMany(Project::class);
+    // }
 
     public function users(): HasMany
     {

@@ -13,7 +13,10 @@
       "Bash(composer update:*)",
       "Bash(claude plugin:*)",
       "Bash(curl:*)",
-      "Bash(del:*)"
+      "Bash(del:*)",
+      "Bash(cd /c/laragon/www/monitoring-aging-aktivasi-layanan && composer require spatie/laravel-activitylog 2>&1)",
+      "Bash(cd /c/laragon/www/monitoring-aging-aktivasi-layanan && composer require spatie/laravel-activitylog --disable-tls 2>&1)",
+      "Bash(composer config:*)"
     ]
   }
 }
