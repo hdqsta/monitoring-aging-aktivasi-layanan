@@ -84,7 +84,7 @@ class ProjectController extends Controller
 
     public function bulkDelete(Request $request)
     {
-        if (Gate::denies('bulkDelete')) {
+        if (Gate::denies('bulkDelete', Project::class)) {
             abort(403, 'Unauthorized');
         }
 
@@ -116,7 +116,7 @@ class ProjectController extends Controller
 
     public function deleteAll(Request $request)
     {
-        if (Gate::denies('bulkDelete')) {
+        if (Gate::denies('bulkDelete', Project::class)) {
             abort(403, 'Unauthorized');
         }
 
@@ -178,15 +178,23 @@ class ProjectController extends Controller
 
             $query->delete();
 
-            return response()->json([
-                'success' => true,
-                'message' => "Berhasil menghapus {$count} proyek"
-            ]);
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => "Berhasil menghapus {$count} proyek"
+                ]);
+            }
+
+            return redirect()->back()->with('success', "Berhasil menghapus {$count} proyek");
         } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Gagal menghapus proyek: ' . $e->getMessage()
-            ]);
+            if ($request->ajax() || $request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal menghapus proyek: ' . $e->getMessage()
+                ]);
+            }
+
+            return redirect()->back()->with('error', 'Gagal menghapus proyek: ' . $e->getMessage());
         }
     }
 

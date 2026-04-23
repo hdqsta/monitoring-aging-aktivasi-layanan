@@ -23,6 +23,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware(['role:Admin,Staff Aktivasi,PTL'])->group(function () {
         // Routes untuk lihat proyek (read-only)
         Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
+        
+        // Admin only bulk actions (must be before resource to avoid shadowing)
+        Route::middleware(['role:Admin'])->group(function () {
+            Route::delete('/projects/bulk-delete', [ProjectController::class, 'bulkDelete'])->name('projects.bulk-delete');
+            Route::delete('/projects/delete-all', [ProjectController::class, 'deleteAll'])->name('projects.delete-all');
+        });
+
         Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
         Route::get('/projects/{project}/detail', [ProjectController::class, 'detail'])->name('projects.detail');
 
@@ -41,11 +48,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/import/process', [ImportController::class, 'process'])->name('import.process');
     });
 
-    // Routes untuk Admin saja (full CRUD + bulk delete)
+    // Routes untuk Admin saja (full CRUD)
     Route::middleware(['role:Admin'])->group(function () {
-        Route::delete('/projects/bulk-delete', [ProjectController::class, 'bulkDelete'])->name('projects.bulk-delete');
-        Route::delete('/projects/delete-all', [ProjectController::class, 'deleteAll'])->name('projects.delete-all');
-        Route::resource('regions', RegionController::class)->except(['store', 'edit', 'create', 'show']);
+        Route::resource('regions', RegionController::class)->except(['store', 'edit', 'create', 'show', 'update']);
         Route::post('/projects/reset-all', [ProjectController::class, 'resetAllAgingLevels'])->name('projects.reset-all');
         Route::get('/regions/{picSubBidang}/projects', [RegionController::class, 'getProjects'])->name('regions.projects');
         Route::resource('users', UserController::class);

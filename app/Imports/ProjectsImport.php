@@ -29,6 +29,9 @@ class ProjectsImport implements ToModel, WithHeadingRow
         'aging',
         'target_rfs',
         'note_weekly_progress',
+        'statusinstalasikorporat',
+        'kendalaglobal',
+        'tanggalprovisioning',
     ];
 
     private string $action;
@@ -72,6 +75,11 @@ class ProjectsImport implements ToModel, WithHeadingRow
         $aging = $this->parseAging($row['aging'] ?? null);
         $targetRfs = $this->parseDate($row['target_rfs'] ?? null);
         $noteWeeklyProgress = $row['note_weekly_progress'] ?? null;
+        
+        // New columns for status logic
+        $installationStatus = $row['statusinstalasikorporat'] ?? null;
+        $globalConstraint = $row['kendalaglobal'] ?? null;
+        $provisioningDate = $this->parseDate($row['tanggalprovisioning'] ?? null);
 
         // Skip rows without IDPA or customer name
         if (!$projectNumber && !$customerName) {
@@ -87,8 +95,8 @@ class ProjectsImport implements ToModel, WithHeadingRow
             return null;
         }
 
-        // Map status to valid enum values
-        $status = $this->mapStatus($paStatus);
+        // Map status using multi-column logic
+        $status = $this->mapStatus($installationStatus, $paStatus, $provisioningDate, $globalConstraint, $paConstraint);
 
         // Check if project exists
         $existingProject = Project::where('project_number', $projectNumber)->first();
@@ -118,6 +126,7 @@ class ProjectsImport implements ToModel, WithHeadingRow
                 'target_rfs' => $targetRfs,
                 'notes' => $noteWeeklyProgress,
                 'status' => $status,
+                'provisioning_date' => $provisioningDate,
             ]);
             Log::info('Updated project: ' . $projectNumber);
             return null;
@@ -143,6 +152,7 @@ class ProjectsImport implements ToModel, WithHeadingRow
             'target_rfs' => $targetRfs,
             'notes' => $noteWeeklyProgress,
             'status' => $status,
+            'provisioning_date' => $provisioningDate,
             'target_date' => $targetRfs ?? $targetActivation ?? date('Y-m-d'),
             'created_by' => auth()->id() ?? 1,
         ]);
@@ -150,7 +160,7 @@ class ProjectsImport implements ToModel, WithHeadingRow
 
     private function parseDate($value)
     {
-        if (empty($value)) {
+        if (empty($value) || $value === '--/--/--' || $value === '----') {
             return null;
         }
 
@@ -169,7 +179,7 @@ class ProjectsImport implements ToModel, WithHeadingRow
 
     private function parseDateTime($value)
     {
-        if (empty($value)) {
+        if (empty($value) || $value === '--/--/--' || $value === '----') {
             return null;
         }
 
@@ -194,18 +204,30 @@ class ProjectsImport implements ToModel, WithHeadingRow
         return (int) $value;
     }
 
-    private function mapStatus($status)
+    private function mapStatus($installationStatus, $paStatus, $provisioningDate, $globalConstraint, $paConstraint)
     {
-        $statusLower = strtolower($status ?? '');
+        $installationStatus = strtoupper(trim($installationStatus ?? ''));
+        $paStatus = strtoupper(trim($paStatus ?? ''));
+        $globalConstraint = trim($globalConstraint ?? '');
+        $paConstraint = trim($paConstraint ?? '');
 
-        if (in_array($statusLower, ['selesai', 'completed', 'done', 'finish', 'sudah aktivasi', 'aktivasi'])) {
+        // 1. Logika SELESAI
+        // statusInstalasiKorporat = DONE AND statusPA = READY TO BILL AND tanggalProvisioning terisi
+        if ($installationStatus === 'DONE' && $paStatus === 'READY TO BILL' && !empty($provisioningDate)) {
             return 'Selesai';
         }
 
-        if (in_array($statusLower, ['terkendala', 'blocked', 'constrained', 'masalah', 'kendala'])) {
+        // 2. Logika TERKENDALA
+        // kendala_pa ≠ '00 Tidak Ada Kendala' OR Kendala Global ≠ '00-Tidak ada Kendala'
+        // AND statusInstalasiKorporat bukan DONE dan bukan CANCEL
+        $hasConstraint = ($paConstraint !== '' && $paConstraint !== '00 Tidak Ada Kendala') ||
+                        ($globalConstraint !== '' && $globalConstraint !== '00-Tidak ada Kendala');
+
+        if ($hasConstraint && $installationStatus !== 'DONE' && $installationStatus !== 'CANCEL') {
             return 'Terkendala';
         }
 
+        // 3. Default
         return 'On Progress';
     }
 }

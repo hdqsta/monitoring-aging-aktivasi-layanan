@@ -20,13 +20,25 @@
             </div>
 
             <div class="flex items-center gap-3">
+                @if(Auth::user()->isAdmin())
+                <form action="{{ route('projects.delete-all') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus SELURUH data proyek di semua wilayah? Tindakan ini tidak dapat dibatalkan.') && confirm('KONFIRMASI TERAKHIR: Anda akan menghapus semua data. Lanjutkan?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="inline-flex items-center px-6 py-3 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-red-200 text-white bg-red-600 hover:bg-red-700 transition-all transform hover:scale-[1.02] active:scale-[0.98]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        Hapus Seluruh Proyek
+                    </button>
+                </form>
+                @endif
                 <form action="{{ route('projects.reset-all') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mereset SELURUH status notifikasi proyek? Ini akan menyebabkan sistem mengirim ulang notifikasi untuk semua proyek yang terlambat.')">
                     @csrf
                     <button type="submit" class="inline-flex items-center px-6 py-3 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-amber-200 text-white bg-amber-500 hover:bg-amber-600 transition-all transform hover:scale-[1.02] active:scale-[0.98]">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                         </svg>
-                        Reset Seluruh Proyek
+                        Reset Notifikasi Seluruh Proyek
                     </button>
                 </form>
             </div>
