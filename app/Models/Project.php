@@ -33,6 +33,7 @@ class Project extends Model
         'status',
         'aging_days',
         'aging_level',
+        'last_notified_level',
         'created_by',
         'completion_date',
     ];

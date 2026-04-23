@@ -1,23 +1,34 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen Wilayah')
+@section('title', 'Manajemen Proyek')
 
 @section('content')
 <div class="py-12 bg-slate-50 min-h-screen font-inter">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Header Section -->
-        <div class="mb-8 flex items-center justify-between">
+        <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center space-x-4">
                 <div class="p-3 bg-blue-600 rounded-2xl shadow-lg shadow-blue-200">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Manajemen Wilayah</h1>
-                    <p class="text-slate-500 mt-1 font-medium">Kelola dan tinjau sebaran proyek berdasarkan PIC Sub Bidang.</p>
+                    <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Manajemen Proyek</h1>
+                    <p class="text-slate-500 mt-1 font-medium">Kelola wilayah dan reset status notifikasi seluruh proyek.</p>
                 </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <form action="{{ route('projects.reset-all') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mereset SELURUH status notifikasi proyek? Ini akan menyebabkan sistem mengirim ulang notifikasi untuk semua proyek yang terlambat.')">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center px-6 py-3 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-amber-200 text-white bg-amber-500 hover:bg-amber-600 transition-all transform hover:scale-[1.02] active:scale-[0.98]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        Reset Seluruh Proyek
+                    </button>
+                </form>
             </div>
         </div>
 
@@ -90,8 +101,8 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 20l-5.447-2.724A2 2 0 013 15.483V8.517a2 2 0 011.553-1.943L9 5.236m0 14.764L15 17m-6 3V5.236M15 17l5.447 2.724A2 2 0 0021 17.917V10.94c0-.702-.366-1.353-1.01-1.674L15 6.472m0 10.528V6.472m0 0L9 5.236" />
                                         </svg>
                                     </div>
-                                    <h3 class="text-sm font-bold text-slate-900">Belum ada wilayah</h3>
-                                    <p class="text-sm text-slate-500 mt-1">Wilayah akan muncul secara otomatis saat ada proyek dengan PIC Sub Bidang.</p>
+                                    <h3 class="text-sm font-bold text-slate-900">Belum ada data proyek</h3>
+                                    <p class="text-sm text-slate-500 mt-1">Data akan muncul secara otomatis saat proyek di-import.</p>
                                 </div>
                             </td>
                         </tr>

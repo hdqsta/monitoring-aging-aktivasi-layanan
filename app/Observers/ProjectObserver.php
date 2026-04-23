@@ -17,6 +17,13 @@ class ProjectObserver
 
     public function updated(Project $project): void
     {
+        // Reset last_notified_level when aging base date is revised
+        if ($project->wasChanged('created_on') && $project->last_notified_level !== null) {
+            Project::withoutEvents(function () use ($project) {
+                $project->updateQuietly(['last_notified_level' => null]);
+            });
+        }
+
         $changes = $project->getChanges();
 
         $logMessage = "Update proyek: {$project->project_number}";

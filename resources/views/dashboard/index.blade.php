@@ -270,7 +270,7 @@
                         @forelse($paConstraintData->take(5) as $constraint => $count)
                             @php
                                 $percentage = $totalConstraints > 0 ? round(($count / $totalConstraints) * 100) : 0;
-                                $colors = ['bg-red-500', 'bg-orange-500', 'bg-amber-500', 'bg-yellow-500', 'bg-slate-500'];
+                                $colors = ['bg-red-500', 'bg-orange-500', 'bg-amber-500', 'bg-yellow-500', 'bg-amber-200'];
                                 $colorClass = $colors[$loop->index % count($colors)];
                             @endphp
                             <div class="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 transition-colors">
@@ -595,7 +595,7 @@
                     labels: {!! json_encode($paConstraintData->keys()->toArray()) !!},
                     datasets: [{
                         data: constraintValues,
-                        backgroundColor: ['#EF4444', '#F97316', '#F59E0B', '#EAB308', '#F1F5F9'],
+                        backgroundColor: ['#EF4444', '#F97316', '#F59E0B', '#EAB308', '#ffec4e'],
                         borderWidth: 4,
                         borderColor: '#ffffff',
                         borderRadius: 4

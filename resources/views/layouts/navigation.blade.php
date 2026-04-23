@@ -35,9 +35,9 @@
 
                         @if(Auth::user()->role === 'Admin')
                         <x-nav-link :href="route('regions.index')" :active="request()->routeIs('regions.*')" class="gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                            {{ __('Wilayah (Admin)') }}
-                        </x-nav-link>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                            {{ __('Manajemen Proyek') }}
+                            </x-nav-link>
                         <x-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')" class="gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                             {{ __('Pengguna (Admin)') }}
@@ -47,8 +47,130 @@
                 </div>
             </div>
 
-            <!-- Settings Dropdown -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
+            <div class="hidden sm:flex sm:items-center sm:gap-3 sm:ms-6">
+                {{-- Notification Bell (Staff Aktivasi & PTL only) --}}
+                @auth
+                    @if(Auth::user()->role === 'Staff Aktivasi' || Auth::user()->role === 'PTL')
+                    <div x-data="notificationDropdown()" x-init="fetchNotifications()" class="relative" id="notification-bell">
+                        {{-- Bell Button --}}
+                        <button @click="toggleDropdown()" class="relative p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 focus:outline-none transition duration-150 ease-in-out">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                            </svg>
+                            {{-- Badge --}}
+                            <span x-show="unreadCount > 0"
+                                  x-text="unreadCount > 99 ? '99+' : unreadCount"
+                                  x-transition
+                                  class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold leading-none text-white bg-red-500 rounded-full min-w-[18px] shadow-sm">
+                            </span>
+                        </button>
+
+                        {{-- Dropdown Panel --}}
+                        <div x-show="showDropdown"
+                             x-transition:enter="transition ease-out duration-200"
+                             x-transition:enter-start="opacity-0 scale-95 -translate-y-1"
+                             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 scale-100"
+                             x-transition:leave-end="opacity-0 scale-95"
+                             @click.outside="showDropdown = false"
+                             class="absolute right-0 mt-2 w-96 bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden z-50"
+                             style="display: none;">
+
+                            {{-- Header --}}
+                            <div class="flex items-center justify-between px-4 py-3 bg-slate-50/80 border-b border-slate-100">
+                                <h3 class="text-sm font-semibold text-slate-800">Notifikasi</h3>
+                                <div class="flex items-center gap-2">
+                                    @if(Auth::user()->role === 'PTL')
+                                    <button @click="resetPtlNotifications()"
+                                            class="text-xs font-medium text-amber-600 hover:text-amber-700 transition-colors"
+                                            title="Reset notifikasi agar bisa tampil lagi">
+                                        Reset
+                                    </button>
+                                    @endif
+                                    <button x-show="unreadCount > 0"
+                                            @click="markAllAsRead()"
+                                            class="text-xs font-medium text-blue-600 hover:text-blue-700 transition-colors">
+                                        Tandai semua dibaca
+                                    </button>
+                                </div>
+                            </div>
+
+                            {{-- Notification List --}}
+                            <div class="max-h-80 overflow-y-auto divide-y divide-slate-50">
+                                {{-- Loading --}}
+                                <div x-show="loading" class="flex items-center justify-center py-8">
+                                    <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                </div>
+
+                                {{-- Empty --}}
+                                <template x-if="!loading && notifications.length === 0">
+                                    <div class="flex flex-col items-center justify-center py-8 text-slate-400">
+                                        <svg class="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                                        </svg>
+                                        <span class="text-sm">Tidak ada notifikasi</span>
+                                    </div>
+                                </template>
+
+                                {{-- Items --}}
+                                <template x-for="notif in notifications" :key="notif.id">
+                                    <a :href="notif.data.project_id ? '{{ url('/projects') }}/' + notif.data.project_id : '#'"
+                                       @click="markAsRead(notif)"
+                                       class="block px-4 py-3 hover:bg-slate-50/80 transition-colors cursor-pointer"
+                                       :class="{ 'bg-blue-50/40': !notif.read_at }">
+                                        <div class="flex items-start gap-3">
+                                            {{-- Level icon --}}
+                                            <div class="shrink-0 mt-0.5">
+                                                <template x-if="notif.data.level === 'Warning'">
+                                                    <div class="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center">
+                                                        <svg class="w-4 h-4 text-amber-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                                                    </div>
+                                                </template>
+                                                <template x-if="notif.data.level === 'Critical'">
+                                                    <div class="w-8 h-8 rounded-lg bg-red-100 flex items-center justify-center">
+                                                        <svg class="w-4 h-4 text-red-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                                                    </div>
+                                                </template>
+                                                <template x-if="notif.data.level === 'Overdue'">
+                                                    <div class="w-8 h-8 rounded-lg bg-rose-100 flex items-center justify-center">
+                                                        <svg class="w-4 h-4 text-rose-700" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                                                    </div>
+                                                </template>
+                                            </div>
+
+                                            {{-- Content --}}
+                                            <div class="flex-1 min-w-0">
+                                                <div class="flex items-center gap-2 mb-0.5">
+                                                    <span class="text-xs font-semibold px-1.5 py-0.5 rounded-md"
+                                                          :class="{
+                                                              'bg-amber-100 text-amber-700': notif.data.level === 'Warning',
+                                                              'bg-red-100 text-red-700': notif.data.level === 'Critical',
+                                                              'bg-rose-100 text-rose-800': notif.data.level === 'Overdue'
+                                                          }"
+                                                          x-text="notif.data.level"></span>
+                                                    <span x-show="!notif.read_at" class="w-2 h-2 bg-blue-500 rounded-full"></span>
+                                                </div>
+                                                <p class="text-sm text-slate-700 truncate" x-text="notif.data.message"></p>
+                                                <div class="flex items-center gap-2 mt-1">
+                                                    <span class="text-xs text-slate-400" x-text="notif.created_at"></span>
+                                                    <span class="text-xs text-slate-300">•</span>
+                                                    <span class="text-xs text-slate-400" x-text="notif.data.aging_days + ' hari'"></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </a>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                    @endif
+                @endauth
+
+                {{-- Settings Dropdown --}}
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-4 py-2 border border-slate-100 text-sm leading-4 font-semibold rounded-xl text-slate-700 bg-white hover:bg-slate-50 hover:border-slate-200 focus:outline-none transition ease-in-out duration-150 shadow-sm hover:shadow-md">
@@ -93,6 +215,101 @@
 
             <!-- Hamburger -->
             <div class="-me-2 flex items-center sm:hidden">
+                {{-- Mobile notification bell --}}
+                @auth
+                    @if(Auth::user()->role === 'Staff Aktivasi' || Auth::user()->role === 'PTL')
+                    <div x-data="notificationDropdown()" x-init="fetchNotifications()" class="relative mr-1" id="notification-bell-mobile">
+                        <button @click="toggleDropdown()" class="relative p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 focus:outline-none transition duration-150 ease-in-out">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                            </svg>
+                            <span x-show="unreadCount > 0"
+                                  x-text="unreadCount > 99 ? '99+' : unreadCount"
+                                  x-transition
+                                  class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-bold leading-none text-white bg-red-500 rounded-full min-w-[18px] shadow-sm">
+                            </span>
+                        </button>
+
+                        {{-- Mobile Dropdown --}}
+                        <div x-show="showDropdown"
+                             x-transition:enter="transition ease-out duration-200"
+                             x-transition:enter-start="opacity-0 scale-95"
+                             x-transition:enter-end="opacity-100 scale-100"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 scale-100"
+                             x-transition:leave-end="opacity-0 scale-95"
+                             @click.outside="showDropdown = false"
+                             class="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden z-50"
+                             style="display: none;">
+                            <div class="flex items-center justify-between px-4 py-3 bg-slate-50/80 border-b border-slate-100">
+                                <h3 class="text-sm font-semibold text-slate-800">Notifikasi</h3>
+                                <button x-show="unreadCount > 0"
+                                        @click="markAllAsRead()"
+                                        class="text-xs font-medium text-blue-600 hover:text-blue-700 transition-colors">
+                                    Tandai semua dibaca
+                                </button>
+                            </div>
+                            <div class="max-h-64 overflow-y-auto divide-y divide-slate-50">
+                                <div x-show="loading" class="flex items-center justify-center py-8">
+                                    <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                </div>
+                                <template x-if="!loading && notifications.length === 0">
+                                    <div class="flex flex-col items-center justify-center py-8 text-slate-400">
+                                        <svg class="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                                        </svg>
+                                        <span class="text-sm">Tidak ada notifikasi</span>
+                                    </div>
+                                </template>
+                                <template x-for="notif in notifications" :key="notif.id">
+                                    <a :href="notif.data.project_id ? '{{ url('/projects') }}/' + notif.data.project_id : '#'"
+                                       @click="markAsRead(notif)"
+                                       class="block px-4 py-3 hover:bg-slate-50/80 transition-colors cursor-pointer"
+                                       :class="{ 'bg-blue-50/40': !notif.read_at }">
+                                        <div class="flex items-start gap-3">
+                                            <div class="shrink-0 mt-0.5">
+                                                <template x-if="notif.data.level === 'Warning'">
+                                                    <div class="w-7 h-7 rounded-md bg-amber-100 flex items-center justify-center">
+                                                        <svg class="w-3.5 h-3.5 text-amber-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                                                    </div>
+                                                </template>
+                                                <template x-if="notif.data.level === 'Critical'">
+                                                    <div class="w-7 h-7 rounded-md bg-red-100 flex items-center justify-center">
+                                                        <svg class="w-3.5 h-3.5 text-red-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                                                    </div>
+                                                </template>
+                                                <template x-if="notif.data.level === 'Overdue'">
+                                                    <div class="w-7 h-7 rounded-md bg-rose-100 flex items-center justify-center">
+                                                        <svg class="w-3.5 h-3.5 text-rose-700" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <div class="flex items-center gap-2 mb-0.5">
+                                                    <span class="text-xs font-semibold px-1.5 py-0.5 rounded-md"
+                                                          :class="{
+                                                              'bg-amber-100 text-amber-700': notif.data.level === 'Warning',
+                                                              'bg-red-100 text-red-700': notif.data.level === 'Critical',
+                                                              'bg-rose-100 text-rose-800': notif.data.level === 'Overdue'
+                                                          }"
+                                                          x-text="notif.data.level"></span>
+                                                    <span x-show="!notif.read_at" class="w-2 h-2 bg-blue-500 rounded-full"></span>
+                                                </div>
+                                                <p class="text-sm text-slate-700 truncate" x-text="notif.data.message"></p>
+                                                <span class="text-xs text-slate-400" x-text="notif.created_at"></span>
+                                            </div>
+                                        </div>
+                                    </a>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                    @endif
+                @endauth
+
                 <button @click="open = ! open" class="inline-flex items-center justify-center p-2.5 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 focus:outline-none transition duration-150 ease-in-out">
                     <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                         <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
@@ -128,8 +345,8 @@
                 @if(Auth::user()->role === 'Admin')
                 <x-responsive-nav-link :href="route('regions.index')" :active="request()->routeIs('regions.*')" class="flex items-center gap-3">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                    {{ __('Wilayah (Admin)') }}
-                </x-responsive-nav-link>
+                    {{ __('Manajemen Proyek') }}
+                    </x-nav-link>
                 <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')" class="flex items-center gap-3">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
                     {{ __('Pengguna (Admin)') }}
@@ -172,3 +389,103 @@
         </div>
     </div>
 </nav>
+
+{{-- Alpine.js Notification Component --}}
+@auth
+@if(Auth::user()->role === 'Staff Aktivasi' || Auth::user()->role === 'PTL')
+<script>
+function notificationDropdown() {
+    return {
+        showDropdown: false,
+        notifications: [],
+        unreadCount: 0,
+        loading: false,
+
+        toggleDropdown() {
+            this.showDropdown = !this.showDropdown;
+            if (this.showDropdown) {
+                this.fetchNotifications();
+            }
+        },
+
+        async fetchNotifications() {
+            this.loading = true;
+            try {
+                const response = await fetch('{{ route("notifications.index") }}', {
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    }
+                });
+                const data = await response.json();
+                this.notifications = data.notifications;
+                this.unreadCount = data.unread_count;
+            } catch (error) {
+                console.error('Failed to fetch notifications:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async markAsRead(notif) {
+            if (notif.read_at) return;
+            try {
+                await fetch(`/notifications/${notif.id}/read`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    }
+                });
+                notif.read_at = new Date().toISOString();
+                this.unreadCount = Math.max(0, this.unreadCount - 1);
+            } catch (error) {
+                console.error('Failed to mark notification as read:', error);
+            }
+        },
+
+        async markAllAsRead() {
+            try {
+                await fetch('{{ route("notifications.markAllRead") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    }
+                });
+                this.notifications.forEach(n => n.read_at = new Date().toISOString());
+                this.unreadCount = 0;
+            } catch (error) {
+                console.error('Failed to mark all as read:', error);
+            }
+        },
+
+        async resetPtlNotifications() {
+            if (!confirm('Reset notifikasi? Alert untuk level yang sama akan muncul lagi.')) return;
+            try {
+                const response = await fetch('{{ route("notifications.reset-ptl") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    this.fetchNotifications();
+                }
+            } catch (error) {
+                console.error('Failed to reset PTL notifications:', error);
+            }
+        }
+    };
+}
+</script>
+@endif
+@endauth

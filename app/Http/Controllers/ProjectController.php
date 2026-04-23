@@ -233,11 +233,17 @@ class ProjectController extends Controller
 
     public function show(Project $project)
     {
+        if (Gate::denies('view', $project)) {
+            abort(403, 'Anda tidak memiliki akses ke proyek ini.');
+        }
         return view('projects.show', compact('project'));
     }
 
     public function detail(Project $project)
     {
+        if (Gate::denies('view', $project)) {
+            abort(403, 'Anda tidak memiliki akses ke proyek ini.');
+        }
         return view('projects.detail-partial', compact('project'));
     }
 
@@ -322,5 +328,17 @@ class ProjectController extends Controller
 
         $project->delete();
         return redirect()->route('projects.index')->with('success', 'Proyek berhasil dihapus');
+    }
+
+    public function resetAllAgingLevels()
+    {
+        if (auth()->user()->role !== 'Admin') {
+            abort(403, 'Unauthorized');
+        }
+
+        // Reset last_notified_level for all projects
+        Project::query()->update(['last_notified_level' => null]);
+
+        return redirect()->back()->with('success', 'Berhasil mereset seluruh status notifikasi proyek. Sistem akan mengirim ulang notifikasi pada update berikutnya.');
     }
 }

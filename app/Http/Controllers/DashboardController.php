@@ -40,20 +40,22 @@ class DashboardController extends Controller
             ->sortByDesc('aging_days')
             ->take(10);
 
-        // Proyek overdue (Top 10) - sorted by overdue_days
+        // Proyek overdue (Top 10) - disesuaikan dengan sla_status (AgingHelper)
         $overdueProjects = $projects
-            ->filter(function($p) { return $p->overdue_days > 0; })
+            ->where('sla_status', 'Overdue')
             ->sortByDesc('overdue_days')
             ->take(10);
 
-        // Data chart per PIC Sub Bidang
-        $picSubBidangData = $projects->filter(function($project) {
-            return !empty($project->pic_sub_bidang);
-        })->groupBy(function($project) {
-            return ucwords(strtolower($project->pic_sub_bidang ?? 'Unknown'));
-        })->map(function($group) {
-            return $group->count();
-        });
+        // Data chart per PIC Sub Bidang (Hanya proyek aktif)
+        $picSubBidangData = $projects
+            ->where('status', '!=', 'Selesai')
+            ->filter(function($project) {
+                return !empty($project->pic_sub_bidang);
+            })->groupBy(function($project) {
+                return ucwords(strtolower($project->pic_sub_bidang ?? 'Unknown'));
+            })->map(function($group) {
+                return $group->count();
+            });
 
         // Data chart status
         $statusData = [
@@ -62,13 +64,15 @@ class DashboardController extends Controller
             'Selesai' => $projects->where('status', 'Selesai')->count(),
         ];
 
-        // Data chart Kendala PA (dari pa_constraint)
+        // Data chart Kendala PA (dari pa_constraint) - sort descending by count
         $paConstraintData = $projects->filter(function($project) {
             return !empty($project->pa_constraint) && $project->pa_constraint !== '00 Tidak Ada Kendala';
         })->groupBy(function($project) {
             return $project->pa_constraint;
         })->map(function($group) {
             return $group->count();
+        })->sortByDesc(function($count) {
+            return $count;
         });
 
         // Data chart tren penyelesaian per bulan (6 bulan terakhir) - dari created_date
