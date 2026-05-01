@@ -39,19 +39,19 @@ class RegionController extends Controller
         $projects = Project::where('pic_sub_bidang', $originalName)->get();
 
         if ($projects->isEmpty()) {
-            return redirect()->route('regions.index')->with('error', 'Wilayah tidak ditemukan');
+            return redirect()->route('data-master.index')->with('error', 'Wilayah tidak ditemukan');
         }
 
         // Ambil proyek yang dipilih untuk dihapus
         $projectIds = $request->input('project_ids', []);
 
         if (empty($projectIds)) {
-            return redirect()->route('regions.index')->with('error', 'Pilih setidaknya satu proyek untuk dihapus');
+            return redirect()->route('data-master.index')->with('error', 'Pilih setidaknya satu proyek untuk dihapus');
         }
 
         Project::whereIn('id', $projectIds)->delete();
 
-        return redirect()->route('regions.index')->with('success', 'Proyek berhasil dihapus dari wilayah');
+        return redirect()->route('data-master.index')->with('success', 'Proyek berhasil dihapus dari wilayah');
     }
 
     public function destroy($picSubBidang)
@@ -63,7 +63,7 @@ class RegionController extends Controller
         $projects = Project::where('pic_sub_bidang', $originalName)->get();
 
         if ($projects->isEmpty()) {
-            return redirect()->route('regions.index')->with('error', 'Wilayah tidak ditemukan');
+            return redirect()->route('data-master.index')->with('error', 'Wilayah tidak ditemukan');
         }
 
         // Hitung jumlah proyek
@@ -72,6 +72,6 @@ class RegionController extends Controller
         // Hapus semua proyek
         $projects->each->delete();
 
-        return redirect()->route('regions.index')->with('success', "$count proyek berhasil dihapus dari wilayah");
+        return redirect()->route('data-master.index')->with('success', "$count proyek berhasil dihapus dari wilayah");
     }
 }

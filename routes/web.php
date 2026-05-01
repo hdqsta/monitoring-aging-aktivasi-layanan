@@ -65,9 +65,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // === Routes for Admin only (full CRUD) ===
     Route::middleware(['role:Admin'])->group(function () {
-        Route::resource('regions', RegionController::class)->except(['store', 'edit', 'create', 'show', 'update']);
+        Route::resource('data-master', RegionController::class)->except(['store', 'edit', 'create', 'show', 'update']);
         Route::post('/projects/reset-all', [ProjectController::class, 'resetAllAgingLevels'])->name('projects.reset-all');
-        Route::get('/regions/{picSubBidang}/projects', [RegionController::class, 'getProjects'])->name('regions.projects');
+        Route::get('/data-master/{picSubBidang}/projects', [RegionController::class, 'getProjects'])->name('data-master.projects');
         Route::resource('users', UserController::class);
     });
 

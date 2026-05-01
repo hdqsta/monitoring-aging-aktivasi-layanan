@@ -105,7 +105,7 @@
                                         <a href="#" onclick="openManageModal('{{ base64_encode($region->pic_sub_bidang) }}', '{{ $region->pic_sub_bidang }}', {{ $region->project_count }}); return false;" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Kelola Proyek</a>
                                         <a href="#" onclick="window.location.href='{{ route('projects.index', ['wilayah' => $region->pic_sub_bidang]) }}'; return false;" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Lihat Proyek</a>
                                         @if(Auth::user()->isAdmin())
-                                        <form action="{{ route('regions.destroy', base64_encode($region->pic_sub_bidang)) }}" method="POST" onsubmit="return confirm('Hapus seluruh proyek di wilayah ini?');">
+                                        <form action="{{ route('data-master.destroy', base64_encode($region->pic_sub_bidang)) }}" method="POST" onsubmit="return confirm('Hapus seluruh proyek di wilayah ini?');">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-slate-50">Hapus Wilayah</button>
@@ -265,7 +265,7 @@
         
         regionHeader.textContent = `Wilayah: ${rawName}`;
         countLabel.textContent = `${count} Proyek`;
-        form.action = `/regions/${encodedName}`;
+        form.action = `/data-master/${encodedName}`;
         selectAll.checked = false;
         searchInput.value = '';
 
@@ -279,7 +279,7 @@
             </div>
         `;
 
-        fetch(`/regions/${encodedName}/projects`)
+        fetch(`/data-master/${encodedName}/projects`)
             .then(response => response.json())
             .then(projects => {
                 allRegionProjects = projects;
