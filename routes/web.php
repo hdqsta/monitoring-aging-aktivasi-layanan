@@ -65,6 +65,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // === Routes for Admin only (full CRUD) ===
     Route::middleware(['role:Admin'])->group(function () {
+        // allow bulk actions (update) for region (data-master) — used by modal "Hapus Terpilih"
+        Route::put('/data-master/{picSubBidang}', [RegionController::class, 'update'])->name('data-master.update');
         Route::resource('data-master', RegionController::class)->except(['store', 'edit', 'create', 'show', 'update']);
         Route::post('/projects/reset-all', [ProjectController::class, 'resetAllAgingLevels'])->name('projects.reset-all');
         Route::get('/data-master/{picSubBidang}/projects', [RegionController::class, 'getProjects'])->name('data-master.projects');
