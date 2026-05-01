@@ -15,10 +15,11 @@ class DashboardController extends Controller
 
         $query = Project::query();
 
-        // Filter untuk PTL - hanya lihat proyek yang assigned ke PTL tersebut
-        if ($user->isPTL() && $user->ptl_name) {
-            $query->where('ptl_name', $user->ptl_name);
+        // Filter untuk PTL - hanya lihat proyek di KPNODE yang sama
+        if ($user->isPTL() && $user->kpnode) {
+            $query->where('pic_sub_bidang', $user->kpnode);
         }
+        // Admin, Officer, Manager: see all projects (no filter)
 
         $projects = $query->get();
 
@@ -91,6 +92,66 @@ class DashboardController extends Controller
             $completionData[] = $monthlyCompletion->where('month', $month)->first()?->count ?? 0;
         }
 
-        return view('dashboard.index', compact('stats', 'oldestProjects', 'overdueProjects', 'picSubBidangData', 'statusData', 'months', 'completionData', 'paConstraintData'));
+        // === Manager-only: Panel Anomali Audit Trail ===
+        $anomaliProjects = collect();
+        $targetRfsWarnings = collect();
+
+        if ($user->isManager()) {
+            // Projects with anomalies: kendala_pa null OR target_rfs null
+            // With full identity attribution: IDPA, KPNODE, Nama PTL, updated_by, updated_at
+            $anomaliProjects = Project::with(['updater:id,name'])
+                ->where('status', '!=', 'Selesai')
+                ->where(function ($q) {
+                    $q->whereNull('pa_constraint')
+                      ->orWhere('pa_constraint', '')
+                      ->orWhereNull('target_rfs');
+                })
+                ->orderByDesc('aging_days')
+                ->limit(50)
+                ->get()
+                ->map(function ($project) {
+                    return [
+                        'id' => $project->id,
+                        'project_number' => $project->project_number,
+                        'pic_sub_bidang' => $project->pic_sub_bidang ?? '-',
+                        'ptl_name' => $project->ptl_name ?? '-',
+                        'pa_constraint' => $project->pa_constraint,
+                        'target_rfs' => $project->target_rfs?->format('d/m/Y'),
+                        'aging_days' => $project->aging_days,
+                        'aging_level' => $project->aging_level,
+                        'updated_by_name' => $project->updater->name ?? '-',
+                        'updated_by_id' => $project->updated_by,
+                        'updated_at' => $project->updated_at?->format('d M Y H:i'),
+                    ];
+                });
+
+            // Target RFS warnings: not set OR overdue
+            $targetRfsWarnings = Project::where('status', '!=', 'Selesai')
+                ->where(function ($q) {
+                    $q->whereNull('target_rfs')
+                      ->orWhere('target_rfs', '<', now()->toDateString());
+                })
+                ->orderByDesc('aging_days')
+                ->limit(30)
+                ->get()
+                ->map(function ($project) {
+                    return [
+                        'id' => $project->id,
+                        'project_number' => $project->project_number,
+                        'customer_name' => $project->customer_name,
+                        'pic_sub_bidang' => $project->pic_sub_bidang ?? '-',
+                        'ptl_name' => $project->ptl_name ?? '-',
+                        'target_rfs' => $project->target_rfs?->format('d/m/Y'),
+                        'target_rfs_status' => is_null($project->target_rfs) ? 'Belum Diisi' : 'Lewat Jatuh Tempo',
+                        'aging_days' => $project->aging_days,
+                    ];
+                });
+        }
+
+        return view('dashboard.index', compact(
+            'stats', 'oldestProjects', 'overdueProjects',
+            'picSubBidangData', 'statusData', 'months', 'completionData',
+            'paConstraintData', 'anomaliProjects', 'targetRfsWarnings'
+        ));
     }
 }

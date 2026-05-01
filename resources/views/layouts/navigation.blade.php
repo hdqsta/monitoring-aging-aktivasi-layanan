@@ -19,14 +19,14 @@
                     </x-nav-link>
 
                     @auth
-                        @if(Auth::user()->role === 'Admin' || Auth::user()->role === 'Staff Aktivasi' || Auth::user()->role === 'PTL')
+                        @if(Auth::user()->role === 'Admin' || Auth::user()->role === 'Officer' || Auth::user()->role === 'PTL')
                         <x-nav-link :href="route('projects.index')" :active="request()->routeIs('projects.*')" class="gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
                             {{ __('Proyek') }}
                         </x-nav-link>
                         @endif
 
-                        @if(Auth::user()->role === 'Admin' || Auth::user()->role === 'Staff Aktivasi')
+                        @if(Auth::user()->role === 'Admin' || Auth::user()->role === 'Officer')
                         <x-nav-link :href="route('import.index')" :active="request()->routeIs('import.*')" class="gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
                             {{ __('Import') }}
@@ -43,14 +43,21 @@
                             {{ __('Pengguna (Admin)') }}
                         </x-nav-link>
                         @endif
+
+                        @if(Auth::user()->role === 'Manager')
+                        <x-nav-link :href="route('executive.projects.index')" :active="request()->routeIs('executive.*')" class="gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                            {{ __('Proyek') }}
+                        </x-nav-link>
+                        @endif
                     @endauth
                 </div>
             </div>
 
             <div class="hidden sm:flex sm:items-center sm:gap-3 sm:ms-6">
-                {{-- Notification Bell (Staff Aktivasi & PTL only) --}}
+                {{-- Notification Bell (Officer & PTL only) --}}
                 @auth
-                    @if(Auth::user()->role === 'Staff Aktivasi' || Auth::user()->role === 'PTL')
+                    @if(Auth::user()->role === 'Officer' || Auth::user()->role === 'PTL')
                     <div x-data="notificationDropdown()" x-init="fetchNotifications()" class="relative" id="notification-bell">
                         {{-- Bell Button --}}
                         <button @click="toggleDropdown()" class="relative p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 focus:outline-none transition duration-150 ease-in-out">
@@ -217,7 +224,7 @@
             <div class="-me-2 flex items-center sm:hidden">
                 {{-- Mobile notification bell --}}
                 @auth
-                    @if(Auth::user()->role === 'Staff Aktivasi' || Auth::user()->role === 'PTL')
+                    @if(Auth::user()->role === 'Officer' || Auth::user()->role === 'PTL')
                     <div x-data="notificationDropdown()" x-init="fetchNotifications()" class="relative mr-1" id="notification-bell-mobile">
                         <button @click="toggleDropdown()" class="relative p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 focus:outline-none transition duration-150 ease-in-out">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -328,14 +335,14 @@
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
             @auth
-                @if(Auth::user()->role === 'Admin' || Auth::user()->role === 'Staff Aktivasi' || Auth::user()->role === 'PTL')
+                @if(Auth::user()->role === 'Admin' || Auth::user()->role === 'Officer' || Auth::user()->role === 'PTL')
                 <x-responsive-nav-link :href="route('projects.index')" :active="request()->routeIs('projects.*')" class="flex items-center gap-3">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
                     {{ __('Proyek') }}
                 </x-responsive-nav-link>
                 @endif
 
-                @if(Auth::user()->role === 'Admin' || Auth::user()->role === 'Staff Aktivasi')
+                @if(Auth::user()->role === 'Admin' || Auth::user()->role === 'Officer')
                 <x-responsive-nav-link :href="route('import.index')" :active="request()->routeIs('import.*')" class="flex items-center gap-3">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
                     {{ __('Import') }}
@@ -392,7 +399,7 @@
 
 {{-- Alpine.js Notification Component --}}
 @auth
-@if(Auth::user()->role === 'Staff Aktivasi' || Auth::user()->role === 'PTL')
+@if(Auth::user()->role === 'Officer' || Auth::user()->role === 'PTL')
 <script>
 function notificationDropdown() {
     return {

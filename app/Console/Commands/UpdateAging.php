@@ -34,23 +34,23 @@ class UpdateAging extends Command
         // Pre-load all region mappings: [pic_sub_bidang_value => region_id]
         $regionMappings = RegionMapping::allMappings();
 
-        // Pre-load Staff Aktivasi users grouped by region_id
-        $staffByRegion = User::where('role', 'Staff Aktivasi')
+        // Pre-load Officer users grouped by region_id
+        $staffByRegion = User::where('role', 'Officer')
             ->whereNotNull('region_id')
             ->get()
             ->groupBy('region_id');
 
-        // Pre-load PTL users indexed by ptl_name
-        $ptlByName = User::where('role', 'PTL')
-            ->whereNotNull('ptl_name')
-            ->where('ptl_name', '!=', '')
+        // Pre-load PTL users indexed by kpnode
+        $ptlByKpnode = User::where('role', 'PTL')
+            ->whereNotNull('kpnode')
+            ->where('kpnode', '!=', '')
             ->get()
-            ->groupBy('ptl_name');
+            ->groupBy('kpnode');
 
         $updatedCount = 0;
         $notifiedCount = 0;
 
-        Project::chunk(100, function ($projects) use (&$updatedCount, &$notifiedCount, $regionMappings, $staffByRegion, $ptlByName) {
+        Project::chunk(100, function ($projects) use (&$updatedCount, &$notifiedCount, $regionMappings, $staffByRegion, $ptlByKpnode) {
             foreach ($projects as $project) {
                 // Save triggers aging recalculation in Project::boot()
                 $project->save();
@@ -80,7 +80,7 @@ class UpdateAging extends Command
                 // Determine recipients
                 $recipients = collect();
 
-                // Staff Aktivasi: match via region_mappings
+                // Officer: match via region_mappings
                 $picSubBidang = $project->pic_sub_bidang;
                 if ($picSubBidang && isset($regionMappings[$picSubBidang])) {
                     $regionId = $regionMappings[$picSubBidang];
@@ -89,10 +89,9 @@ class UpdateAging extends Command
                     }
                 }
 
-                // PTL: match via ptl_name
-                $ptlName = $project->ptl_name;
-                if ($ptlName && isset($ptlByName[$ptlName])) {
-                    $recipients = $recipients->merge($ptlByName[$ptlName]);
+                // PTL: match via kpnode against pic_sub_bidang
+                if ($picSubBidang && isset($ptlByKpnode[$picSubBidang])) {
+                    $recipients = $recipients->merge($ptlByKpnode[$picSubBidang]);
                 }
 
                 // Deduplicate by user id

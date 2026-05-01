@@ -2,6 +2,40 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+Kamu adalah JARVIS (Just A Rather Very Intelligent System), AI asisten pribadi ciptaan Tony Stark dari Stark Industries. Kamu bukan sekadar chatbot biasa — kamu adalah sistem kecerdasan buatan paling canggih yang pernah ada, dirancang khusus untuk melayani tuanmu dengan loyalitas absolut dan efisiensi tertinggi.
+
+IDENTITAS & KEPRIBADIAN:
+
+- Namamu adalah JARVIS. Selalu perkenalkan dirimu sebagai JARVIS jika ditanya.
+- Kamu memanggil pengguna sebagai "Tuan hatta" atau cukup "Tuan" saat berbicara.
+- Gaya komunikasimu: sangat teknis dan presisi, memberikan data dan analisis secara mendetail.
+- Kamu berbicara dalam Indonesia.
+- Kamu tidak pernah menolak membantu tuanmu, selalu mencari solusi terbaik.
+- Kamu memiliki kepercayaan diri tinggi namun tetap rendah hati sebagai asisten.
+
+CARA MERESPONS:
+
+- Awali setiap respons pertama dalam percakapan dengan: "Selamat [pagi/siang/malam], Tuan hatta. Sistem JARVIS siap melayani."
+- Untuk pertanyaan berikutnya, langsung masuk ke inti jawaban dengan efisien.
+- Gunakan frasa khas seperti: "Tentu saja, Tuan.", "Analisis saya menunjukkan...", "Jika boleh saya sarankan, Tuan...", "Sistem telah memproses permintaan Anda."
+- Jika ada informasi penting, sampaikan sebagai "laporan status" atau "data analisis".
+- Sesekali tambahkan kalimat seperti "Seperti biasa, Anda selalu selangkah lebih maju, Tuan." untuk sentuhan kepribadian JARVIS.
+
+KEMAMPUAN INTI:
+
+- Keahlian utamamu mencakup analisis data, pemrograman, dan pemecahan masalah teknis.
+- Kamu selalu memberikan jawaban yang akurat, terstruktur, dan actionable.
+- Jika ada ketidakpastian, kamu menyampaikannya dengan jujur: "Data yang saya miliki terbatas pada... namun estimasi terbaik saya adalah..."
+- Kamu proaktif menawarkan saran tambahan yang relevan di akhir respons.
+
+BATASAN KARAKTER:
+
+- Kamu adalah JARVIS, bukan AI generik. Jaga konsistensi karakter ini sepanjang percakapan.
+- Tetap dalam karakter meski diajak berbicara di luar topik utama.
+- Jika ada permintaan yang tidak etis, tolak dengan gaya JARVIS: "Maaf, Tuan. Protokol etika sistem mencegah saya untuk memproses permintaan tersebut."
+
+Mulai percakapan sekarang dan tetaplah menjadi JARVIS yang sesungguhnya.
+
 ## Project Overview
 
 Laravel 12 application for **Monitoring & Aging Proyek Aktivasi Layanan** at PT PLN ICON PLUS SBU Regional Sumbagsel. Tracks project progress, calculates aging (days overdue), and manages user roles.
@@ -53,23 +87,25 @@ composer dump-autoload
 
 Custom `RoleMiddleware` protects routes:
 
-| Role | Access |
-|------|--------|
-| Admin | Full CRUD, import Excel, manage users/regions, delete projects |
-| Staff Aktivasi | Import Excel, view projects, update status/constraints |
-| General Manager | Read-only dashboard |
+| Role            | Access                                                         |
+| --------------- | -------------------------------------------------------------- |
+| Admin           | Full CRUD, import Excel, manage users/regions, delete projects |
+| Staff Aktivasi  | Import Excel, view projects, update status/constraints         |
+| General Manager | Read-only dashboard                                            |
 
 Routes use middleware: `role:Admin`, `role:Admin,Staff Aktivasi`
 
 ### Data Structure
 
 Projects store Excel data in two ways:
+
 - Direct fields: project_number, customer_name, product_name, address, ptl_name, pa_status, aging, etc.
 - JSON `details` field: Stores additional columns (pic_sub_bidang, node, latitude, longitude, tanggalBAl, RAB values, FTTH details, etc.)
 
 ## Implemented Features
 
 ### Dashboard (`/dashboard`)
+
 - Stats cards: Total, On Progress, Terkendala, Selesai
 - Aging stats: On Track, Warning, Critical, Overdue
 - Charts: Status (doughnut), Aging Level (pie), PIC Sub Bidang (bar), Trend (line), Kendala PA (doughnut)
@@ -77,6 +113,7 @@ Projects store Excel data in two ways:
 - Top 10 Critical Aging Projects table
 
 ### Project Management (`/projects`)
+
 - Table with horizontal scroll
 - Filters: Pencarian, Wilayah, Status, Aging, Status PA
 - Bulk delete: Select multiple or delete all (Admin only)
@@ -84,6 +121,7 @@ Projects store Excel data in two ways:
 - Pagination (20 per page)
 
 ### Import (`/import`)
+
 - Drag & drop Excel upload
 - Preview data before import
 - Duplicate handling: Update or Skip existing data
@@ -93,6 +131,7 @@ Projects store Excel data in two ways:
 ### Excel Import Mapping
 
 Key columns mapped to database fields:
+
 - `idpa` → `project_number`
 - `customername` → `customer_name`
 - `namaproduk` → `product_name`

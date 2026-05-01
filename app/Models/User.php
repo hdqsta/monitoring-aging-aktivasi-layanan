@@ -27,6 +27,7 @@ class User extends Authenticatable
         'role',
         'region_id',
         'ptl_name',
+        'kpnode',
     ];
 
     /**
@@ -62,19 +63,24 @@ class User extends Authenticatable
         return $this->hasMany(Project::class, 'created_by');
     }
 
+    public function noteWeeklies(): HasMany
+    {
+        return $this->hasMany(NoteWeekly::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'Admin';
     }
 
-    public function isStaffAktivasi(): bool
+    public function isOfficer(): bool
     {
-        return $this->role === 'Staff Aktivasi';
+        return $this->role === 'Officer';
     }
 
-    public function isGeneralManager(): bool
+    public function isManager(): bool
     {
-        return $this->role === 'General Manager';
+        return $this->role === 'Manager';
     }
 
     public function isPTL(): bool

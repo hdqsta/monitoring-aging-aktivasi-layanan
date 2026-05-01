@@ -59,9 +59,9 @@
                                 @php
                                     $badgeClasses = [
                                         'Admin' => 'bg-purple-100 text-purple-700',
-                                        'Staff Aktivasi' => 'bg-blue-100 text-blue-700',
+                                        'Officer' => 'bg-blue-100 text-blue-700',
                                         'PTL' => 'bg-emerald-100 text-emerald-700',
-                                        'General Manager' => 'bg-amber-100 text-amber-700',
+                                        'Manager' => 'bg-amber-100 text-amber-700',
                                     ][$user->role] ?? 'bg-slate-100 text-slate-700';
                                 @endphp
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $badgeClasses }}">
@@ -166,8 +166,8 @@
                                 class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
                             <option value="">Pilih Role</option>
                             <option value="Admin">Admin</option>
-                            <option value="Staff Aktivasi">Staff Aktivasi</option>
-                            <option value="General Manager">General Manager</option>
+                            <option value="Officer">Officer</option>
+                            <option value="Manager">Manager</option>
                             <option value="PTL">PTL</option>
                         </select>
                     </div>
@@ -187,16 +187,22 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label for="region_id" class="block text-sm font-bold text-slate-700 mb-1">Wilayah (Optional)</label>
-                        <select name="region_id" id="region_id"
+                    <!-- Conditional KPNODE Field (PTL only) -->
+                    <div x-show="userRole === 'PTL'" 
+                         x-transition:enter="transition ease-out duration-300"
+                         x-transition:enter-start="opacity-0 -translate-y-2"
+                         x-transition:enter-end="opacity-100 translate-y-0">
+                        <label for="kpnode" class="block text-sm font-bold text-slate-700 mb-1">KPNODE (Wilayah Isolasi)</label>
+                        <select name="kpnode" id="kpnode"
                                 class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
-                            <option value="">Pilih Wilayah</option>
-                            @foreach($regions as $region)
-                            <option value="{{ $region->id }}">{{ $region->name }}</option>
+                            <option value="">- Pilih KPNODE -</option>
+                            @foreach($kpnodeOptions as $kpnode)
+                            <option value="{{ $kpnode }}">{{ $kpnode }}</option>
                             @endforeach
                         </select>
+                        <p class="mt-1 text-xs text-slate-400">Data KPNODE diambil dari kolom PIC Sub Bidang di data proyek (Excel import).</p>
                     </div>
+
 
                     <div class="flex items-center justify-end gap-3 pt-4">
                         <button type="button" @click="openModal = false"

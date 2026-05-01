@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateProgressRequest;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -12,9 +13,9 @@ class ProjectController extends Controller
     {
         $query = Project::query();
 
-        // Filter untuk PTL - hanya lihat proyek yang assigned ke PTL tersebut
-        if (auth()->user()->isPTL() && auth()->user()->ptl_name) {
-            $query->where('ptl_name', auth()->user()->ptl_name);
+        // Filter untuk PTL - hanya lihat proyek di KPNODE yang sama
+        if (auth()->user()->isPTL() && auth()->user()->kpnode) {
+            $query->where('pic_sub_bidang', auth()->user()->kpnode);
         }
 
         if ($request->search) {
@@ -242,7 +243,9 @@ class ProjectController extends Controller
     public function show(Project $project)
     {
         if (Gate::denies('view', $project)) {
-            abort(403, 'Anda tidak memiliki akses ke proyek ini.');
+            return redirect()->route(
+                auth()->user()->isManager() ? 'executive.projects.index' : 'projects.index'
+            )->with('error', 'Anda tidak memiliki akses ke proyek ini.');
         }
         return view('projects.show', compact('project'));
     }
@@ -250,7 +253,7 @@ class ProjectController extends Controller
     public function detail(Project $project)
     {
         if (Gate::denies('view', $project)) {
-            abort(403, 'Anda tidak memiliki akses ke proyek ini.');
+            return response()->json(['error' => 'Anda tidak memiliki akses ke proyek ini.'], 403);
         }
         return view('projects.detail-partial', compact('project'));
     }
@@ -300,7 +303,7 @@ class ProjectController extends Controller
             }
         }
 
-        $project->update($validated);
+        $project->update(array_merge($validated, ['updated_by' => auth()->id()]));
 
         return redirect()->route('projects.show', $project)->with('success', 'Proyek berhasil diupdate');
     }
@@ -323,9 +326,36 @@ class ProjectController extends Controller
             }
         }
 
-        $project->update($validated);
+        $project->update(array_merge($validated, ['updated_by' => auth()->id()]));
 
         return redirect()->route('projects.show', $project)->with('success', 'Status proyek berhasil diupdate');
+    }
+
+    /**
+     * PTL-specific progress update endpoint.
+     * Uses UpdateProgressRequest for validation (pa_constraint required).
+     * Sets updated_by for audit trail.
+     */
+    public function updateProgress(UpdateProgressRequest $request, Project $project)
+    {
+        $validated = $request->validated();
+        $validated['updated_by'] = auth()->id();
+
+        $project->update($validated);
+
+        return redirect()->route('projects.show', $project)->with('success', 'Progress proyek berhasil diperbarui.');
+    }
+
+    /**
+     * Show the progress form for PTL.
+     */
+    public function progressForm(Project $project)
+    {
+        if (Gate::denies('update', $project)) {
+            return redirect()->route('projects.index')->with('error', 'Anda tidak memiliki akses ke proyek ini.');
+        }
+
+        return view('projects.progress', compact('project'));
     }
 
     public function destroy(Project $project)

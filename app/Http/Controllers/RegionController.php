@@ -16,7 +16,7 @@ class RegionController extends Controller
             ->orderByRaw('LOWER(pic_sub_bidang)')
             ->get();
 
-        return view('regions.index', compact('regions'));
+        return view('data-master.index', compact('regions'));
     }
 
     public function getProjects($picSubBidang)

@@ -15,7 +15,13 @@ class UserController extends Controller
         $users = User::with('region')->orderBy('name')->get();
         $ptlNames = $this->getPtlNames();
         $regions = Region::orderBy('name')->get();
-        return view('users.index', compact('users', 'ptlNames', 'regions'));
+        $kpnodeOptions = Project::whereNotNull('pic_sub_bidang')
+            ->where('pic_sub_bidang', '!=', '')
+            ->distinct()
+            ->orderBy('pic_sub_bidang')
+            ->pluck('pic_sub_bidang')
+            ->toArray();
+        return view('users.index', compact('users', 'ptlNames', 'regions', 'kpnodeOptions'));
     }
 
     /**
@@ -37,9 +43,10 @@ class UserController extends Controller
             'name' => 'required',
             'email' => 'required|email|unique:users',
             'password' => 'required|min:8',
-            'role' => 'required|in:Admin,Staff Aktivasi,General Manager,PTL',
+            'role' => 'required|in:Admin,Officer,PTL,Manager',
             'region_id' => 'nullable|exists:regions,id',
             'ptl_name' => 'nullable|string|max:255',
+            'kpnode' => 'nullable|string|max:255',
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
@@ -55,9 +62,10 @@ class UserController extends Controller
             'name' => 'required',
             'email' => 'required|email|unique:users,email,' . $user->id,
             'password' => 'nullable|min:8',
-            'role' => 'required|in:Admin,Staff Aktivasi,General Manager,PTL',
+            'role' => 'required|in:Admin,Officer,PTL,Manager',
             'region_id' => 'nullable|exists:regions,id',
             'ptl_name' => 'nullable|string|max:255',
+            'kpnode' => 'nullable|string|max:255',
         ]);
 
         if ($validated['password']) {

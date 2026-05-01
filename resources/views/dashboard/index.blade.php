@@ -34,7 +34,7 @@
                     <svg class="mr-2 -ml-0.5 h-4 w-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
                     All Projects
                 </a>
-                @if(Auth::user()->role !== 'PTL')
+                @if(Auth::user()->role === 'Admin' || Auth::user()->role === 'Officer')
                 <a href="{{ route('import.index') }}" class="inline-flex items-center px-5 py-2.5 bg-blue-600 border border-transparent rounded-xl text-sm font-semibold text-white hover:bg-blue-700 shadow-sm shadow-blue-200 hover:shadow-blue-300 transition-all duration-200">
                     <svg class="mr-2 -ml-0.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     Import Projects
@@ -457,6 +457,80 @@
                 </div>
             </div>
         </div>
+
+        {{-- === Manager Panel: Anomali Audit Trail === --}}
+        @if(Auth::user()->isManager())
+        <div class="space-y-8 mt-10">
+            {{-- Panel Anomali --}}
+            <div class="bg-white rounded-[16px] shadow-sm border border-red-100 overflow-hidden">
+                <div class="px-8 py-6 border-b border-red-100 bg-red-50/30">
+                    <div class="flex items-center gap-3">
+                        <div class="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
+                            <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Panel Anomali Audit Trail</h3>
+                            <p class="text-sm text-slate-500">Proyek dengan Kendala PA kosong atau Target RFS tidak terisi — atribusi identitas lengkap</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-100">
+                        <thead class="bg-slate-50/50">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">IDPA</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">KPNODE</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Nama PTL</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Kendala PA</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Target RFS</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Aging</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Terakhir Diubah</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Oleh</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @forelse($anomaliProjects as $ap)
+                            <tr class="hover:bg-red-50/30 transition-colors">
+                                <td class="px-6 py-4 text-sm font-bold text-slate-900">{{ $ap['project_number'] }}</td>
+                                <td class="px-6 py-4 text-xs font-bold text-slate-600">{{ $ap['pic_sub_bidang'] }}</td>
+                                <td class="px-6 py-4 text-sm text-slate-700">{{ $ap['ptl_name'] }}</td>
+                                <td class="px-6 py-4">
+                                    @if(empty($ap['pa_constraint']))
+                                    <span class="px-2 py-1 rounded text-[10px] font-black bg-red-100 text-red-700 uppercase">NULL</span>
+                                    @else
+                                    <span class="text-sm text-slate-700">{{ $ap['pa_constraint'] }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4">
+                                    @if(empty($ap['target_rfs']))
+                                    <span class="px-2 py-1 rounded text-[10px] font-black bg-amber-100 text-amber-700 uppercase">Belum Diisi</span>
+                                    @else
+                                    <span class="text-sm text-slate-700">{{ $ap['target_rfs'] }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 text-sm font-bold text-slate-900">{{ $ap['aging_days'] }} hari</td>
+                                <td class="px-6 py-4 text-xs text-slate-500">{{ $ap['updated_at'] ?? '-' }}</td>
+                                <td class="px-6 py-4 text-xs text-slate-600">{{ $ap['updated_by_name'] }} (ID:{{ $ap['updated_by_id'] ?? '-' }})</td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="8" class="px-8 py-12 text-center">
+                                    <div class="flex flex-col items-center">
+                                        <div class="h-12 w-12 bg-emerald-50 rounded-full flex items-center justify-center mb-3">
+                                            <svg class="h-6 w-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        </div>
+                                        <p class="text-sm font-bold text-slate-700">Tidak ada anomali terdeteksi</p>
+                                        <p class="text-xs text-slate-400 mt-1">Semua proyek memiliki Kendala PA dan Target RFS yang terisi.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        @endif
 
     </div>
 </div>

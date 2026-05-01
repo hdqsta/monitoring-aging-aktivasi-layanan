@@ -86,11 +86,11 @@ class NotificationController extends Controller
         $user->notifications()->delete();
 
         // 2. Reset last_notified_level on projects so alerts can fire again
-        $ptlName = $user->ptl_name ?? $user->name;
-
-        Project::where('ptl_name', $ptlName)
-            ->whereNotNull('last_notified_level')
-            ->update(['last_notified_level' => null]);
+        if ($user->kpnode) {
+            Project::where('pic_sub_bidang', $user->kpnode)
+                ->whereNotNull('last_notified_level')
+                ->update(['last_notified_level' => null]);
+        }
 
         // 3. Automatically run the aging:update command to regenerate valid notifications
         try {

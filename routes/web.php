@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImportController;
+use App\Http\Controllers\NoteWeeklyController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
@@ -17,13 +18,13 @@ Route::get('/', function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    // Dashboard — accessible by all authenticated roles
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Routes untuk Admin, Staff Aktivasi, dan PTL (bisa lihat proyek)
-    Route::middleware(['role:Admin,Staff Aktivasi,PTL'])->group(function () {
-        // Routes untuk lihat proyek (read-only)
+    // === Routes for Admin, Officer, and PTL (project access) ===
+    Route::middleware(['role:Admin,Officer,PTL'])->group(function () {
         Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
-        
+
         // Admin only bulk actions (must be before resource to avoid shadowing)
         Route::middleware(['role:Admin'])->group(function () {
             Route::delete('/projects/bulk-delete', [ProjectController::class, 'bulkDelete'])->name('projects.bulk-delete');
@@ -38,17 +39,31 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         // Endpoint khusus untuk update status saja
         Route::patch('/projects/{project}/status', [ProjectController::class, 'updateStatus'])->name('projects.status.update');
+
+        // PTL progress form page
+        Route::get('/projects/{project}/progress-form', [ProjectController::class, 'progressForm'])
+            ->middleware('can:update,project')
+            ->name('projects.progress.form');
+
+        // PTL progress update — uses UpdateProgressRequest (Workflow Lock on pa_constraint)
+        Route::put('/projects/{project}/progress', [ProjectController::class, 'updateProgress'])
+            ->middleware('can:update,project')
+            ->name('projects.progress.update');
+
+        // Note Weekly — PTL only (authorization enforced in controller/FormRequest)
+        Route::get('/projects/{project}/notes', [NoteWeeklyController::class, 'index'])->name('projects.notes.index');
+        Route::post('/projects/{project}/notes', [NoteWeeklyController::class, 'store'])->name('projects.notes.store');
     });
 
-    // Routes khusus untuk Admin dan Staff Aktivasi
-    Route::middleware(['role:Admin,Staff Aktivasi'])->group(function () {
+    // === Routes for Admin and Officer (data ingestion) ===
+    Route::middleware(['role:Admin,Officer'])->group(function () {
         Route::get('/import', [ImportController::class, 'index'])->name('import.index');
         Route::get('/import/preview', [ImportController::class, 'previewGet'])->name('import.preview');
         Route::post('/import/preview', [ImportController::class, 'preview'])->name('import.preview');
         Route::post('/import/process', [ImportController::class, 'process'])->name('import.process');
     });
 
-    // Routes untuk Admin saja (full CRUD)
+    // === Routes for Admin only (full CRUD) ===
     Route::middleware(['role:Admin'])->group(function () {
         Route::resource('regions', RegionController::class)->except(['store', 'edit', 'create', 'show', 'update']);
         Route::post('/projects/reset-all', [ProjectController::class, 'resetAllAgingLevels'])->name('projects.reset-all');
@@ -56,8 +71,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('users', UserController::class);
     });
 
-    // Notifikasi (Staff Aktivasi & PTL only)
-    Route::middleware(['role:Staff Aktivasi,PTL'])->group(function () {
+    // === Manager route group — read-only global access ===
+    Route::middleware(['role:Manager'])->group(function () {
+        Route::get('/executive/projects', [ProjectController::class, 'index'])->name('executive.projects.index');
+        Route::get('/executive/projects/{project}', [ProjectController::class, 'show'])->name('executive.projects.show');
+        Route::get('/executive/projects/{project}/detail', [ProjectController::class, 'detail'])->name('executive.projects.detail');
+        Route::get('/executive/projects/{project}/notes', [NoteWeeklyController::class, 'index'])->name('executive.projects.notes.index');
+    });
+
+    // Notifikasi (Officer & PTL only)
+    Route::middleware(['role:Officer,PTL'])->group(function () {
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
         Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead'])->name('notifications.markAllRead');

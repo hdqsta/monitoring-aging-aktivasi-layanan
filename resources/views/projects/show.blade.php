@@ -117,10 +117,65 @@
                         </div>
                     </dl>
 
-                    <div class="mt-6">
-                        @if(Auth::user()->role === 'Admin')
+                    <div class="mt-6 flex gap-3">
+                        @if(Auth::user()->isAdmin())
                         <a href="{{ route('projects.edit', $project) }}" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md">Edit Proyek</a>
                         @endif
+
+                        @if(Auth::user()->isPTL())
+                        <a href="{{ route('projects.progress.form', $project) }}"
+                           class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-md">Update Progress</a>
+                        @endif
+                    </div>
+
+                    @if($project->updated_by)
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <p class="text-xs text-gray-400">
+                            Terakhir diubah oleh: <span class="font-semibold text-gray-600">{{ $project->updater->name ?? 'Unknown' }}</span>
+                            (ID: {{ $project->updated_by }}) — {{ $project->updated_at?->format('d M Y H:i') }}
+                        </p>
+                    </div>
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        {{-- Note Weekly History --}}
+        <div class="mt-6 bg-white overflow-hidden shadow-sm sm:rounded-lg">
+            <div class="p-6">
+                <h3 class="text-lg font-semibold mb-4">Riwayat Note Weekly</h3>
+                <div x-data="{ notes: [], loading: true }" x-init="
+                    fetch('{{ route('projects.notes.index', $project) }}', {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                    }).then(r => r.json()).then(d => { notes = d.notes; loading = false; }).catch(() => { loading = false; })
+                ">
+                    <template x-if="loading">
+                        <p class="text-sm text-slate-400 text-center py-4">Memuat...</p>
+                    </template>
+                    <template x-if="!loading && notes.length === 0">
+                        <p class="text-sm text-slate-400 italic text-center py-4">Belum ada catatan mingguan.</p>
+                    </template>
+                    <div class="space-y-3">
+                        <template x-for="note in notes" :key="note.id">
+                            <div class="border border-slate-100 rounded-xl p-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold text-slate-900" x-text="note.user_name"></span>
+                                    <span class="text-xs text-slate-400" x-text="note.created_at"></span>
+                                </div>
+                                <template x-if="note.kendala">
+                                    <div class="mb-2">
+                                        <p class="text-[10px] font-bold text-red-500 uppercase mb-1">Kendala</p>
+                                        <p class="text-sm text-slate-700" x-text="note.kendala"></p>
+                                    </div>
+                                </template>
+                                <template x-if="note.progress">
+                                    <div>
+                                        <p class="text-[10px] font-bold text-emerald-500 uppercase mb-1">Progress</p>
+                                        <p class="text-sm text-slate-700" x-text="note.progress"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
                     </div>
                 </div>
             </div>

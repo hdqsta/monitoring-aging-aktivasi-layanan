@@ -54,21 +54,21 @@ class DatabaseSeeder extends Seeder
             'role' => 'Admin',
         ]);
 
-        // Staff Aktivasi
+        // Officer
         User::create([
-            'name' => 'Staff Aktivasi',
-            'email' => 'staff@pln.co.id',
+            'name' => 'Officer',
+            'email' => 'officer@pln.co.id',
             'password' => Hash::make('password'),
-            'role' => 'Staff Aktivasi',
+            'role' => 'Officer',
             'region_id' => 1,
         ]);
 
-        // General Manager
+        // Manager
         User::create([
-            'name' => 'General Manager',
-            'email' => 'gm@pln.co.id',
+            'name' => 'Manager',
+            'email' => 'manager@pln.co.id',
             'password' => Hash::make('password'),
-            'role' => 'General Manager',
+            'role' => 'Manager',
         ]);
     }
 }

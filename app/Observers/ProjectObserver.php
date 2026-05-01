@@ -15,6 +15,14 @@ class ProjectObserver
             ->log("Membuat proyek: {$project->project_number} - {$project->customer_name}");
     }
 
+    public function updating(Project $project): void
+    {
+        // Track who made the modification for audit trail
+        if (auth()->check()) {
+            $project->updated_by = auth()->id();
+        }
+    }
+
     public function updated(Project $project): void
     {
         // Reset last_notified_level when aging base date is revised

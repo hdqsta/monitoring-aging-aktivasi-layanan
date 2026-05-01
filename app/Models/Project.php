@@ -35,6 +35,7 @@ class Project extends Model
         'aging_level',
         'last_notified_level',
         'created_by',
+        'updated_by',
         'completion_date',
     ];
 
@@ -126,6 +127,16 @@ class Project extends Model
     public function constraints(): HasMany
     {
         return $this->hasMany(ProjectConstraint::class);
+    }
+
+    public function updater(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function noteWeeklies(): HasMany
+    {
+        return $this->hasMany(NoteWeekly::class);
     }
 
 /**
