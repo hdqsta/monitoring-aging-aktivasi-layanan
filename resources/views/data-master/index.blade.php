@@ -171,6 +171,8 @@
                 <div class="mb-6">
                     <div class="flex items-center justify-between mb-3 px-1">
                         <span class="text-sm font-bold text-slate-900">Daftar Proyek (<span id="projectCountLabel">0</span>)</span>
+                        <span id="selectedCountDisplay" class="text-sm font-medium text-slate-500 ml-3">0 terpilih</span>
+                        <span class="text-sm font-bold text-slate-900">(<span id="selectedProjectCount">0</span>) terpilih</span>
                         <label class="flex items-center cursor-pointer group">
                             <div class="relative inline-flex items-center">
                                 <input type="checkbox" id="selectAll" class="sr-only peer">
@@ -227,14 +229,36 @@
 <script>
     let allRegionProjects = [];
 
+    function updateSelectedCount() {
+        const projectList = document.getElementById('projectList');
+        const selectedCountDisplay = document.getElementById('selectedCountDisplay');
+        if (!projectList) return;
+
+        const checkboxes = projectList.querySelectorAll('.project-checkbox');
+        const selectedCount = projectList.querySelectorAll('.project-checkbox:checked').length;
+
+        if (selectedCountDisplay) {
+            selectedCountDisplay.textContent = `${selectedCount} terpilih`;
+        }
+
+        const selectAll = document.getElementById('selectAll');
+        if (selectAll) {
+            selectAll.checked = (checkboxes.length > 0 && selectedCount === checkboxes.length);
+            selectAll.indeterminate = (selectedCount > 0 && selectedCount < checkboxes.length);
+        }
+    }
+
     function renderProjectList(projects) {
         const projectList = document.getElementById('projectList');
+        if (!projectList) return;
+
         if (!projects || projects.length === 0) {
             projectList.innerHTML = `
                 <div class="py-12 text-center">
                     <p class="text-sm font-bold text-slate-400 uppercase tracking-widest">Tidak ada proyek</p>
                 </div>
             `;
+            updateSelectedCount();
             return;
         }
 
@@ -249,6 +273,9 @@
                 </div>
             </label>
         `).join('');
+
+        // After rendering, update counts and ensure selectAll state
+        updateSelectedCount();
     }
 
     function openManageModal(encodedName, rawName, count) {
@@ -262,12 +289,13 @@
 
         modal.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
-        
+
         regionHeader.textContent = `Wilayah: ${rawName}`;
         countLabel.textContent = `${count} Proyek`;
         form.action = `/data-master/${encodedName}`;
-        selectAll.checked = false;
-        searchInput.value = '';
+
+        if (selectAll) { selectAll.checked = false; selectAll.indeterminate = false; }
+        if (searchInput) { searchInput.value = ''; }
 
         // Show loader
         projectList.innerHTML = `
@@ -294,18 +322,33 @@
                 `;
             });
 
-        // Search handler
-        searchInput.addEventListener('input', function() {
-            const q = this.value.trim().toLowerCase();
-            if (!q) return renderProjectList(allRegionProjects);
-            const filtered = allRegionProjects.filter(p => (p.project_number || '').toLowerCase().includes(q) || (p.customer_name || '').toLowerCase().includes(q));
-            renderProjectList(filtered);
-        });
+        // Search handler (overwrite previous to avoid duplicate listeners)
+        if (searchInput) {
+            searchInput.oninput = function() {
+                const q = this.value.trim().toLowerCase();
+                if (!q) return renderProjectList(allRegionProjects);
+                const filtered = allRegionProjects.filter(p => (p.project_number || '').toLowerCase().includes(q) || (p.customer_name || '').toLowerCase().includes(q));
+                renderProjectList(filtered);
+            };
+        }
 
-        document.getElementById('selectAll').addEventListener('change', function() {
-            const checkboxes = document.querySelectorAll('.project-checkbox');
-            checkboxes.forEach(cb => cb.checked = this.checked);
-        });
+        // Select All handler
+        if (selectAll) {
+            selectAll.onchange = function() {
+                const checkboxes = document.querySelectorAll('#projectList .project-checkbox');
+                checkboxes.forEach(cb => cb.checked = this.checked);
+                updateSelectedCount();
+            };
+        }
+
+        // Delegate change events from project list (works for dynamically rendered checkboxes)
+        if (projectList) {
+            projectList.onchange = function(e) {
+                if (e.target && e.target.classList && e.target.classList.contains('project-checkbox')) {
+                    updateSelectedCount();
+                }
+            };
+        }
     }
 
     function closeModal() {
