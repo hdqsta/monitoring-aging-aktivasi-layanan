@@ -15,7 +15,8 @@ class ProjectController extends Controller
 
         // Filter untuk PTL - hanya lihat proyek di KPNODE yang sama
         if (auth()->user()->isPTL() && auth()->user()->kpnode) {
-            $query->where('pic_sub_bidang', auth()->user()->kpnode);
+            $query->where('pic_sub_bidang', auth()->user()->kpnode)
+          ->where('ptl_name', auth()->user()->name);
         }
 
         if ($request->search) {

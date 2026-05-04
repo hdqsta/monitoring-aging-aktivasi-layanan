@@ -16,9 +16,10 @@ class DashboardController extends Controller
         $query = Project::query();
 
         // Filter untuk PTL - hanya lihat proyek di KPNODE yang sama
-        if ($user->isPTL() && $user->kpnode) {
-            $query->where('pic_sub_bidang', $user->kpnode);
-        }
+        if ($user->isPTL() && $user->kpnode && $user->name) {
+    $query->where('pic_sub_bidang', $user->kpnode)
+          ->where('ptl_name', $user->name);
+}
         // Admin, Officer, Manager: see all projects (no filter)
 
         $projects = $query->get();

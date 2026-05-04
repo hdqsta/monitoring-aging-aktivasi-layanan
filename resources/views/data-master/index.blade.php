@@ -172,7 +172,7 @@
                     <div class="flex items-center justify-between mb-3 px-1">
                         <span class="text-sm font-bold text-slate-900">Daftar Proyek (<span id="projectCountLabel">0</span>)</span>
                         <span id="selectedCountDisplay" class="text-sm font-medium text-slate-500 ml-3">0 terpilih</span>
-                        <span class="text-sm font-bold text-slate-900">(<span id="selectedProjectCount">0</span>) terpilih</span>
+                        
                         <label class="flex items-center cursor-pointer group">
                             <div class="relative inline-flex items-center">
                                 <input type="checkbox" id="selectAll" class="sr-only peer">
