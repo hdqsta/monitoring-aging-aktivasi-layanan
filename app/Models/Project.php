@@ -124,11 +124,6 @@ class Project extends Model
         ];
     }
 
-    public function constraints(): HasMany
-    {
-        return $this->hasMany(ProjectConstraint::class);
-    }
-
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');

@@ -137,39 +137,4 @@
             @endif
         </div>
     </div>
-
-    {{-- Activity Log / Constraints --}}
-    @if($project->constraints && $project->constraints->count() > 0)
-    <div class="space-y-4">
-        <h4 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
-            <svg class="h-4 w-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            Riwayat Kendala
-        </h4>
-        <div class="space-y-3">
-            @foreach($project->constraints()->latest()->get() as $constraint)
-            <div class="relative pl-8 pb-4 last:pb-0">
-                @if(!$loop->last)
-                <div class="absolute left-3 top-6 bottom-0 w-px bg-slate-100"></div>
-                @endif
-                <div class="absolute left-0 top-1.5 h-6 w-6 rounded-full border-2 border-white bg-slate-100 flex items-center justify-center shadow-sm">
-                    <div class="h-2 w-2 rounded-full @if($constraint->is_resolved) bg-emerald-500 @else bg-red-500 @endif"></div>
-                </div>
-                <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-black text-slate-900 uppercase tracking-tight">{{ $constraint->constraint_type }}</span>
-                        <span class="text-[10px] font-bold text-slate-400">{{ $constraint->created_at->format('d M Y, H:i') }}</span>
-                    </div>
-                    <p class="text-sm text-slate-600 font-medium">{{ $constraint->description }}</p>
-                    @if($constraint->is_resolved)
-                    <div class="mt-3 pt-3 border-t border-slate-50 flex items-center gap-2">
-                        <span class="px-2 py-0.5 rounded bg-emerald-50 text-[10px] font-black text-emerald-700 uppercase tracking-widest">Resolved</span>
-                        <span class="text-[10px] font-medium text-slate-400">{{ $constraint->resolved_at->format('d M Y') }}</span>
-                    </div>
-                    @endif
-                </div>
-            </div>
-            @endforeach
-        </div>
-    </div>
-    @endif
 </div>

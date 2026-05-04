@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\AgingSetting;
 use App\Models\Region;
-use App\Models\ServiceType;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -15,9 +14,9 @@ class DatabaseSeeder extends Seeder
     {
         // Aging settings
         AgingSetting::create([
-            'warning_days' => 1,
-            'critical_days' => 8,
-            'overdue_days' => 15,
+            'warning_days' => 30,
+            'critical_days' => 90,
+            'overdue_days' => 180,
         ]);
 
         // Regions
@@ -31,19 +30,6 @@ class DatabaseSeeder extends Seeder
 
         foreach ($regions as $region) {
             Region::create($region);
-        }
-
-        // Service Types
-        $serviceTypes = [
-            ['name' => 'Internet Fiber', 'code' => 'FIBER'],
-            ['name' => 'Internet Wireless', 'code' => 'WIRELESS'],
-            ['name' => 'VPN', 'code' => 'VPN'],
-            ['name' => 'Dedicated Line', 'code' => 'DEDICATED'],
-            ['name' => 'Cloud Services', 'code' => 'CLOUD'],
-        ];
-
-        foreach ($serviceTypes as $service) {
-            ServiceType::create($service);
         }
 
         // Admin user

@@ -126,7 +126,6 @@ class ProjectsImport implements ToModel, WithHeadingRow
                 'target_rfs' => $targetRfs,
                 'notes' => $noteWeeklyProgress,
                 'status' => $status,
-                'provisioning_date' => $provisioningDate,
             ]);
             Log::info('Updated project: ' . $projectNumber);
             return null;
@@ -152,7 +151,6 @@ class ProjectsImport implements ToModel, WithHeadingRow
             'target_rfs' => $targetRfs,
             'notes' => $noteWeeklyProgress,
             'status' => $status,
-            'provisioning_date' => $provisioningDate,
             'target_date' => $targetRfs ?? $targetActivation ?? date('Y-m-d'),
             'created_by' => auth()->id() ?? 1,
         ]);

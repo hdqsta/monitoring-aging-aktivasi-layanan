@@ -298,10 +298,7 @@ class ProjectController extends Controller
         ]);
 
         if (isset($validated['status']) && $validated['status'] === 'Selesai' && $project->status !== 'Selesai') {
-            $unresolved = $project->constraints()->where('is_resolved', false)->count();
-            if ($unresolved > 0) {
-                return redirect()->back()->with('error', "Ada {$unresolved} kendala belum resolved")->withInput();
-            }
+            // Logika penyelesaian (jika ada tambahan di masa depan)
         }
 
         $project->update(array_merge($validated, ['updated_by' => auth()->id()]));
@@ -321,10 +318,7 @@ class ProjectController extends Controller
         ]);
 
         if (isset($validated['status']) && $validated['status'] === 'Selesai' && $project->status !== 'Selesai') {
-            $unresolved = $project->constraints()->where('is_resolved', false)->count();
-            if ($unresolved > 0) {
-                return redirect()->back()->with('error', "Ada {$unresolved} kendala belum resolved")->withInput();
-            }
+            // Logika penyelesaian (jika ada tambahan di masa depan)
         }
 
         $project->update(array_merge($validated, ['updated_by' => auth()->id()]));

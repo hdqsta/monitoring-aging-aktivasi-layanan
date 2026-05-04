@@ -10,14 +10,11 @@ return new class extends Migration
     {
         Schema::table('projects', function (Blueprint $table) {
             // Drop foreign keys first
-            $table->dropForeign(['region_id']);
-            $table->dropForeign(['service_type_id']);
-            $table->dropForeign(['created_by']);
+            if (Schema::hasColumn('projects', 'created_by')) {
+                $table->dropForeign(['created_by']);
+            }
 
             $table->dropColumn([
-                'region_id',
-                'service_type_id',
-                'service_id',
                 'installation_status',
                 'bai_date',
                 'baa_date',

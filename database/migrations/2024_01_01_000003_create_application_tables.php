@@ -21,23 +21,13 @@ return new class extends Migration
             $table->foreign('region_id')->references('id')->on('regions')->onDelete('set null');
         });
 
-        Schema::create('service_types', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            $table->string('code')->unique();
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
-
         Schema::create('projects', function (Blueprint $table) {
             $table->id();
             $table->string('project_number')->unique(); // IDPA
             $table->string('customer_name'); // customerName
             $table->foreignId('region_id')->nullable()->constrained();
-            $table->foreignId('service_type_id')->nullable()->constrained();
             $table->string('product_name')->nullable(); // namaProduk
             $table->text('address')->nullable(); // alamat
-            $table->string('service_id')->nullable(); // SERVICEID
             $table->string('mutation_type')->nullable(); // jenisMutasi
             $table->date('target_activation')->nullable(); // TargetAktivasi
             $table->string('installation_status')->nullable(); // statusInstalasiKorporat
@@ -74,17 +64,6 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('project_constraints', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('project_id')->constrained()->cascadeOnDelete();
-            $table->enum('category', ['Keterlambatan Material', 'Koordinasi Tim', 'Masalah Teknis', 'Perizinan', 'Lainnya']);
-            $table->text('description');
-            $table->boolean('is_resolved')->default(false);
-            $table->text('resolution_notes')->nullable();
-            $table->foreignId('created_by')->constrained('users');
-            $table->timestamps();
-        });
-
         Schema::create('aging_settings', function (Blueprint $table) {
             $table->id();
             $table->integer('warning_days')->default(1);
@@ -97,9 +76,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('aging_settings');
-        Schema::dropIfExists('project_constraints');
         Schema::dropIfExists('projects');
-        Schema::dropIfExists('service_types');
         Schema::dropIfExists('regions');
     }
 };

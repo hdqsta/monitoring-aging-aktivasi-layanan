@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
-use App\Models\Region;
-use App\Models\ServiceType;
 use App\Imports\ProjectsImport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -39,10 +37,7 @@ class ImportController extends Controller
 
     public function index()
     {
-        $regions = Region::all();
-        $serviceTypes = ServiceType::all();
-
-        return view('import.index', compact('regions', 'serviceTypes'));
+        return view('import.index');
     }
 
     public function previewGet()
