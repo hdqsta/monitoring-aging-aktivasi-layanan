@@ -8,6 +8,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\RegionController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -71,6 +72,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/projects/reset-all', [ProjectController::class, 'resetAllAgingLevels'])->name('projects.reset-all');
         Route::get('/data-master/{picSubBidang}/projects', [RegionController::class, 'getProjects'])->name('data-master.projects');
         Route::resource('users', UserController::class);
+        
+        // Region Mapping (Kamus Pemetaan)
+        Route::resource('region-mappings', \App\Http\Controllers\RegionMappingController::class)->only(['index', 'store', 'update']);
     });
 
     // === Manager route group — read-only global access ===
@@ -79,6 +83,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/executive/projects/{project}', [ProjectController::class, 'show'])->name('executive.projects.show');
         Route::get('/executive/projects/{project}/detail', [ProjectController::class, 'detail'])->name('executive.projects.detail');
         Route::get('/executive/projects/{project}/notes', [NoteWeeklyController::class, 'index'])->name('executive.projects.notes.index');
+
+        // PDF Export (DFD 8.0)
+        Route::get('/executive/export-pdf', [ReportController::class, 'exportManagerPdf'])->name('executive.export-pdf');
+        Route::get('/executive/reports', [ReportController::class, 'myReports'])->name('executive.reports');
+        Route::get('/executive/reports/{reportDownload}/download', [ReportController::class, 'downloadPdf'])->name('executive.reports.download');
     });
 
     // Notifikasi (Officer & PTL only)
