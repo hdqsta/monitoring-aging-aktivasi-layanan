@@ -19,20 +19,17 @@ class Project extends Model
         'mutation_type',
         'target_activation',
         'pa_status',
-        'ptl_name',
-        'pic_sub_bidang',
+        'ptl_id',
+        'region_id',
         'ptl_disposition',
         'ptl_confirmation',
         'pa_constraint',
         'target_rfs',
         'created_date',
         'created_on',
-        'aging',
         'notes',
         'target_date',
         'status',
-        'aging_days',
-        'aging_level',
         'last_notified_level',
         'created_by',
         'updated_by',
@@ -119,8 +116,9 @@ class Project extends Model
 
     public function getRegionAttribute(): object
     {
+        // Fallback to relation name, or 'Unknown'
         return (object) [
-            'name' => ucwords(strtolower($this->pic_sub_bidang ?? 'Unknown')),
+            'name' => ucwords(strtolower($this->region->name ?? 'Unknown')),
         ];
     }
 
@@ -129,9 +127,39 @@ class Project extends Model
         return $this->belongsTo(User::class, 'updated_by');
     }
 
+    public function ptl(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ptl_id');
+    }
+
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class, 'region_id');
+    }
+
     public function noteWeeklies(): HasMany
     {
         return $this->hasMany(NoteWeekly::class);
+    }
+
+    /**
+     * Get the latest note for this project (for reporting)
+     */
+    public function latestNote()
+    {
+        return $this->hasOne(NoteWeekly::class)->latestOfMany();
+    }
+
+    /**
+     * Scope to dynamically calculate aging_days using database engine
+     */
+    public function scopeWithAging($query)
+    {
+        $currentDate = now()->timezone('Asia/Jakarta')->toDateString();
+        $query->addSelect([
+            '*',
+            \Illuminate\Support\Facades\DB::raw("DATEDIFF('{$currentDate}', created_on) as aging_days")
+        ]);
     }
 
 /**
@@ -232,44 +260,12 @@ public function getSlaStatusAttribute(): string
             // Status transition: → Selesai
             if ($project->isDirty('status') && $project->status === 'Selesai') {
                 $project->completion_date = now()->toDateString();
-                $project->aging_days = 0;
-                $project->aging_level = 'On Track';
                 return;
             }
 
             // Status transition: FROM Selesai
             if ($project->isDirty('status') && $project->getOriginal('status') === 'Selesai') {
                 $project->completion_date = null;
-            }
-
-            $settings = \App\Helpers\AgingHelper::getSettings();
-
-            if (empty($project->created_on)) {
-                $project->aging_days = 0;
-                $project->aging_level = 'On Track';
-                return;
-            }
-
-            if ($project->status === 'Selesai') {
-                $project->aging_days = 0;
-                $project->aging_level = 'On Track';
-                return;
-            }
-
-            $createdOn = \Carbon\Carbon::parse($project->created_on)->startOfDay();
-            $today = \Carbon\Carbon::today()->startOfDay();
-            $days = $createdOn->diffInDays($today);
-
-            $project->aging_days = $days;
-
-            if ($days <= $settings->warning_days) {
-                $project->aging_level = 'On Track';
-            } elseif ($days <= $settings->critical_days) {
-                $project->aging_level = 'Warning';
-            } elseif ($days <= $settings->overdue_days) {
-                $project->aging_level = 'Critical';
-            } else {
-                $project->aging_level = 'Overdue';
             }
         });
     }
