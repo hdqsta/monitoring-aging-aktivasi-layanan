@@ -9,4 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // Cleanup old reports daily at 2:00 AM
-Schedule->command('reports:cleanup --days=7')->dailyAt('02:00');
+Schedule::command('reports:cleanup --days=7')->dailyAt('02:00');

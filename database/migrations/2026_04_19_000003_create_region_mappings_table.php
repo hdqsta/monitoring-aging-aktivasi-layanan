@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('region_mappings', function (Blueprint $table) {
             $table->id();
-            $table->string('pic_sub_bidang_value')->unique();
+            $table->string('pic_sub_bidang_value', 150)->unique();
             $table->foreignId('region_id')->constrained()->cascadeOnDelete();
             $table->timestamps();
         });

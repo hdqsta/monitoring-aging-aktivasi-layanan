@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\GeneratePdfJob;
+use App\Models\Region;
 use App\Models\ReportDownload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -31,15 +32,16 @@ class ReportController extends Controller
             'format' => null, // will be filled by job
         ]);
 
-        // Dispatch job - job determines actual format
-        GeneratePdfJob::dispatch(
+        // Jalankan job secara sinkron (langsung selesai tanpa antrean)
+        // karena proses PDF sekarang sudah sangat cepat (~3 detik)
+        GeneratePdfJob::dispatchSync(
             $reportDownload->id,
             $request->start_date,
             $request->end_date,
             $regionId
         );
 
-        return back()->with('status', 'Laporan sedang dibuat. Refresh untuk download.');
+        return back()->with('status', 'Laporan berhasil digenerate dan siap didownload.');
     }
 
     public function downloadPdf(ReportDownload $reportDownload)
@@ -76,6 +78,8 @@ class ReportController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
-        return view('reports.my', compact('reports'));
+        $regions = Region::where('is_active', true)->orderBy('name')->get();
+
+        return view('reports.my', compact('reports', 'regions'));
     }
 }

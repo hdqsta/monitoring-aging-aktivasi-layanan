@@ -40,8 +40,8 @@ class NoteWeeklyController extends Controller
     /**
      * Store a new note_weekly entry.
      * Workflow Lock enforced via StoreNoteWeeklyRequest:
-     * - progress blocked if pa_constraint is null → HTTP 422
-     * - Only PTL can create entries
+     * - progress blocked if pa_constraint is null → HTTP 422 (PTL only)
+     * - Admin, Officer, and PTL can create entries
      */
     public function store(StoreNoteWeeklyRequest $request, Project $project)
     {

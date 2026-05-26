@@ -13,15 +13,49 @@ class UserController extends Controller
     public function index()
     {
         $users = User::with('region')->orderBy('name')->get();
+        
+        // Identify PTL anomalies (projects outside their assigned kpnode)
+        $ptlAnomalies = [];
+        $ptlProjects = Project::with('region')
+            ->select('ptl_id', 'region_id')
+            ->whereNotNull('ptl_id')
+            ->distinct()
+            ->get()
+            ->groupBy('ptl_id');
+
+        foreach ($users as $user) {
+            if ($user->isPTL() && $user->region_id) {
+                $userProjects = $ptlProjects->get($user->id);
+                if ($userProjects) {
+                    $otherRegions = $userProjects->filter(function($p) use ($user) {
+                        return (int)$p->region_id !== (int)$user->region_id;
+                    })->map(function($p) {
+                        return $p->region ? $p->region->name : 'Unknown';
+                    })->unique()->toArray();
+                    
+                    if (!empty($otherRegions)) {
+                        $ptlAnomalies[$user->id] = $otherRegions;
+                    }
+                }
+            }
+        }
+
         $ptlNames = $this->getPtlNames();
         $regions = Region::orderBy('name')->get();
-        $kpnodeOptions = Project::whereNotNull('pic_sub_bidang')
-            ->where('pic_sub_bidang', '!=', '')
+        $kpnodeOptions = Project::with('region')
+            ->whereNotNull('region_id')
+            ->select('region_id')
             ->distinct()
-            ->orderBy('pic_sub_bidang')
-            ->pluck('pic_sub_bidang')
+            ->get()
+            ->map(function ($project) {
+                return $project->region ? $project->region->name : null;
+            })
+            ->filter()
+            ->unique()
+            ->values()
             ->toArray();
-        return view('users.index', compact('users', 'ptlNames', 'regions', 'kpnodeOptions'));
+            
+        return view('users.index', compact('users', 'ptlNames', 'regions', 'kpnodeOptions', 'ptlAnomalies'));
     }
 
     /**
@@ -29,24 +63,29 @@ class UserController extends Controller
      */
     private function getPtlNames()
     {
-        return Project::whereNotNull('ptl_name')
-            ->where('ptl_name', '!=', '')
+        return Project::with('region')
+            ->whereNotNull('ptl_id')
+            ->select('ptl_id', 'region_id')
             ->distinct()
-            ->orderBy('ptl_name')
-            ->pluck('ptl_name')
+            ->get()
+            ->map(function ($project) {
+                $ptlName = $project->ptl ? $project->ptl->name : '';
+                $regionName = $project->region ? $project->region->name : '';
+                return trim($ptlName) . '|' . trim($regionName);
+            })
             ->toArray();
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required',
-            'email' => 'required|email|unique:users',
-            'password' => 'required|min:8',
+            'name' => 'required|string|max:100',
+            'email' => 'required|string|email|max:150|unique:users',
+            'password' => 'required|string|min:8|max:100',
             'role' => 'required|in:Admin,Officer,PTL,Manager',
             'region_id' => 'nullable|exists:regions,id',
-            'ptl_name' => 'nullable|string|max:255',
-            'kpnode' => 'nullable|string|max:255',
+            'ptl_name' => 'nullable|string|max:100',
+            'kpnode' => 'nullable|string|max:50',
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
@@ -59,13 +98,13 @@ class UserController extends Controller
     public function update(Request $request, User $user)
     {
         $validated = $request->validate([
-            'name' => 'required',
-            'email' => 'required|email|unique:users,email,' . $user->id,
-            'password' => 'nullable|min:8',
+            'name' => 'required|string|max:100',
+            'email' => 'required|string|email|max:150|unique:users,email,' . $user->id,
+            'password' => 'nullable|string|min:8|max:100',
             'role' => 'required|in:Admin,Officer,PTL,Manager',
             'region_id' => 'nullable|exists:regions,id',
-            'ptl_name' => 'nullable|string|max:255',
-            'kpnode' => 'nullable|string|max:255',
+            'ptl_name' => 'nullable|string|max:100',
+            'kpnode' => 'nullable|string|max:50',
         ]);
 
         if ($validated['password']) {

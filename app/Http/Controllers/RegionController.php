@@ -9,12 +9,15 @@ class RegionController extends Controller
 {
     public function index()
     {
-        $regions = Project::whereNotNull('pic_sub_bidang')
-            ->where('pic_sub_bidang', '!=', '')
-            ->select('pic_sub_bidang', \DB::raw('count(*) as project_count'))
-            ->groupBy('pic_sub_bidang')
-            ->orderByRaw('LOWER(pic_sub_bidang)')
-            ->get();
+        $regions = \App\Models\Region::withCount('projects')
+            ->orderBy('name')
+            ->get()
+            ->map(function ($region) {
+                return (object)[
+                    'pic_sub_bidang' => $region->name,
+                    'project_count' => $region->projects_count
+                ];
+            });
 
         return view('data-master.index', compact('regions'));
     }
@@ -22,8 +25,14 @@ class RegionController extends Controller
     public function getProjects($picSubBidang)
     {
         $originalName = base64_decode($picSubBidang);
+        
+        $region = \App\Models\Region::where('name', $originalName)->first();
 
-        $projects = Project::where('pic_sub_bidang', $originalName)
+        if (!$region) {
+            return response()->json([]);
+        }
+
+        $projects = Project::where('region_id', $region->id)
             ->select('id', 'project_number', 'customer_name')
             ->get();
 
@@ -35,10 +44,9 @@ class RegionController extends Controller
         // Decode base64 untuk mendapatkan nama asli
         $originalName = base64_decode($picSubBidang);
 
-        // Ambil proyek dengan pic_sub_bidang ini
-        $projects = Project::where('pic_sub_bidang', $originalName)->get();
+        $region = \App\Models\Region::where('name', $originalName)->first();
 
-        if ($projects->isEmpty()) {
+        if (!$region) {
             return redirect()->route('data-master.index')->with('error', 'Wilayah tidak ditemukan');
         }
 
@@ -59,12 +67,14 @@ class RegionController extends Controller
         // Decode base64 untuk mendapatkan nama asli
         $originalName = base64_decode($picSubBidang);
 
-        // Ambil semua proyek dengan pic_sub_bidang ini
-        $projects = Project::where('pic_sub_bidang', $originalName)->get();
+        $region = \App\Models\Region::where('name', $originalName)->first();
 
-        if ($projects->isEmpty()) {
+        if (!$region) {
             return redirect()->route('data-master.index')->with('error', 'Wilayah tidak ditemukan');
         }
+
+        // Ambil semua proyek dengan region_id ini
+        $projects = Project::where('region_id', $region->id)->get();
 
         // Hitung jumlah proyek
         $count = $projects->count();

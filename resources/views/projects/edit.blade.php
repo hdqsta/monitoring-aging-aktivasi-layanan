@@ -50,13 +50,15 @@
                             <input type="text" name="ptl_name" value="{{ $project->ptl_name }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
                         </div>
                         <div class="mb-4">
-                            <label class="block text-sm font-medium text-gray-700">PIC Sub Bidang</label>
-                            <input type="text" name="pic_sub_bidang" value="{{ $project->pic_sub_bidang }}" list="picSubBidangList" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
-                            <datalist id="picSubBidangList">
-                                @foreach($picSubBidangs as $psb)
-                                <option value="{{ $psb }}">
+                            <label class="block text-sm font-medium text-gray-700">Wilayah (Region)</label>
+                            <select name="region_id" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                                <option value="">Pilih Wilayah</option>
+                                @foreach(\App\Models\Region::orderBy('name')->get() as $region)
+                                    <option value="{{ $region->id }}" {{ $project->region_id == $region->id ? 'selected' : '' }}>
+                                        {{ $region->name }}
+                                    </option>
                                 @endforeach
-                            </datalist>
+                            </select>
                         </div>
                         <div class="mb-4">
                             <label class="block text-sm font-medium text-gray-700">Disposisi PTL</label>

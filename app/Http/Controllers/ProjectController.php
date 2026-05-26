@@ -11,12 +11,12 @@ class ProjectController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Project::query();
+        $query = Project::withAging()->with(['region', 'ptl']);
 
         // Filter untuk PTL - hanya lihat proyek di KPNODE yang sama
-        if (auth()->user()->isPTL() && auth()->user()->kpnode) {
-            $query->where('pic_sub_bidang', auth()->user()->kpnode)
-          ->where('ptl_name', auth()->user()->name);
+        if (auth()->user()->isPTL() && auth()->user()->region_id) {
+            $query->where('region_id', auth()->user()->region_id)
+                  ->where('ptl_id', auth()->user()->id);
         }
 
         if ($request->search) {
@@ -24,14 +24,18 @@ class ProjectController extends Controller
                 $q->where('project_number', 'like', "%{$request->search}%")
                   ->orWhere('customer_name', 'like', "%{$request->search}%")
                   ->orWhere('product_name', 'like', "%{$request->search}%")
-                  ->orWhere('ptl_name', 'like', "%{$request->search}%")
+                  ->orWhereHas('ptl', function($q) use ($request) {
+                      $q->where('name', 'like', "%{$request->search}%");
+                  })
                   ->orWhere('address', 'like', "%{$request->search}%");
             });
         }
 
-        // Filter by pic_sub_bidang (kolom langsung)
+        // Filter by region_id
         if ($request->wilayah) {
-            $query->where('pic_sub_bidang', $request->wilayah);
+            $query->whereHas('region', function($q) use ($request) {
+                $q->where('name', $request->wilayah);
+            });
         }
 
         if ($request->status) {
@@ -45,13 +49,15 @@ class ProjectController extends Controller
             $overdue = $settings->overdue_days;
 
             if ($request->aging_level === 'On Track') {
-                $query->where('aging_days', '<=', $warning);
+                $query->where('created_on', '>=', now()->subDays($warning)->startOfDay());
             } elseif ($request->aging_level === 'Warning') {
-                $query->whereBetween('aging_days', [$warning + 1, $critical]);
+                $query->where('created_on', '<', now()->subDays($warning)->startOfDay())
+                      ->where('created_on', '>=', now()->subDays($critical)->startOfDay());
             } elseif ($request->aging_level === 'Critical') {
-                $query->whereBetween('aging_days', [$critical + 1, $overdue]);
+                $query->where('created_on', '<', now()->subDays($critical)->startOfDay())
+                      ->where('created_on', '>=', now()->subDays($overdue)->startOfDay());
             } elseif ($request->aging_level === 'Overdue') {
-                $query->where('aging_days', '>', $overdue);
+                $query->where('created_on', '<', now()->subDays($overdue)->startOfDay());
             }
         }
 
@@ -67,12 +73,8 @@ class ProjectController extends Controller
 
         $projects = $query->orderByDesc('created_at')->paginate(20);
 
-        // Get unique pic_sub_bidang for filter dropdown
-        $picSubBidangs = Project::whereNotNull('pic_sub_bidang')
-            ->where('pic_sub_bidang', '!=', '')
-            ->distinct()
-            ->orderBy('pic_sub_bidang')
-            ->pluck('pic_sub_bidang');
+        // Get unique region names for filter dropdown
+        $picSubBidangs = \App\Models\Region::orderBy('name')->pluck('name');
 
         // Get unique pa_constraint for filter dropdown
         $paConstraints = Project::whereNotNull('pa_constraint')
@@ -123,20 +125,24 @@ class ProjectController extends Controller
         }
 
         try {
-            $query = Project::query();
+            $query = Project::withAging();
 
             if ($request->search) {
                 $query->where(function($q) use ($request) {
                     $q->where('project_number', 'like', "%{$request->search}%")
                       ->orWhere('customer_name', 'like', "%{$request->search}%")
                       ->orWhere('product_name', 'like', "%{$request->search}%")
-                      ->orWhere('ptl_name', 'like', "%{$request->search}%")
+                      ->orWhereHas('ptl', function($q) use ($request) {
+                          $q->where('name', 'like', "%{$request->search}%");
+                      })
                       ->orWhere('address', 'like', "%{$request->search}%");
                 });
             }
 
             if ($request->wilayah) {
-                $query->where('pic_sub_bidang', $request->wilayah);
+                $query->whereHas('region', function($q) use ($request) {
+                    $q->where('name', $request->wilayah);
+                });
             }
 
             if ($request->status) {
@@ -150,13 +156,15 @@ class ProjectController extends Controller
                 $overdue = $settings->overdue_days;
 
                 if ($request->aging_level === 'On Track') {
-                    $query->where('aging_days', '<=', $warning);
+                    $query->where('created_on', '>=', now()->subDays($warning)->startOfDay());
                 } elseif ($request->aging_level === 'Warning') {
-                    $query->whereBetween('aging_days', [$warning + 1, $critical]);
+                    $query->where('created_on', '<', now()->subDays($warning)->startOfDay())
+                          ->where('created_on', '>=', now()->subDays($critical)->startOfDay());
                 } elseif ($request->aging_level === 'Critical') {
-                    $query->whereBetween('aging_days', [$critical + 1, $overdue]);
+                    $query->where('created_on', '<', now()->subDays($critical)->startOfDay())
+                          ->where('created_on', '>=', now()->subDays($overdue)->startOfDay());
                 } elseif ($request->aging_level === 'Overdue') {
-                    $query->where('aging_days', '>', $overdue);
+                    $query->where('created_on', '<', now()->subDays($overdue)->startOfDay());
                 }
             }
 
@@ -202,11 +210,7 @@ class ProjectController extends Controller
 
     public function create()
     {
-        $picSubBidangs = Project::whereNotNull('pic_sub_bidang')
-            ->where('pic_sub_bidang', '!=', '')
-            ->distinct()
-            ->orderBy('pic_sub_bidang')
-            ->pluck('pic_sub_bidang');
+        $picSubBidangs = \App\Models\Region::orderBy('name')->pluck('name');
 
         return view('projects.create', compact('picSubBidangs'));
     }
@@ -214,22 +218,22 @@ class ProjectController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'project_number' => 'required|unique:projects',
-            'customer_name' => 'required',
-            'product_name' => 'nullable',
-            'address' => 'nullable',
-            'mutation_type' => 'nullable',
+            'project_number' => 'required|string|max:50|unique:projects',
+            'customer_name' => 'required|string|max:150',
+            'product_name' => 'nullable|string|max:100',
+            'address' => 'nullable|string',
+            'mutation_type' => 'nullable|string|max:50',
             'target_activation' => 'nullable|date',
-            'pa_status' => 'nullable',
-            'ptl_name' => 'nullable',
-            'pic_sub_bidang' => 'nullable',
-            'ptl_disposition' => 'nullable',
-            'ptl_confirmation' => 'nullable',
-            'pa_constraint' => 'nullable',
+            'pa_status' => 'nullable|string|max:50',
+            'ptl_id' => 'nullable|exists:users,id',
+            'region_id' => 'nullable|exists:regions,id',
+            'ptl_disposition' => 'nullable|string',
+            'ptl_confirmation' => 'nullable|string|max:100',
+            'pa_constraint' => 'nullable|string',
             'target_rfs' => 'nullable|date',
             'created_date' => 'nullable|date',
             'aging' => 'nullable|integer',
-            'notes' => 'nullable',
+            'notes' => 'nullable|string',
             'target_date' => 'nullable|date',
             'status' => 'required|in:On Progress,Terkendala,Selesai',
         ]);
@@ -256,16 +260,15 @@ class ProjectController extends Controller
         if (Gate::denies('view', $project)) {
             return response()->json(['error' => 'Anda tidak memiliki akses ke proyek ini.'], 403);
         }
+        $project->load(['noteWeeklies' => function ($q) {
+            $q->with('user:id,name,role')->orderByDesc('created_at')->limit(10);
+        }]);
         return view('projects.detail-partial', compact('project'));
     }
 
     public function edit(Project $project)
     {
-        $picSubBidangs = Project::whereNotNull('pic_sub_bidang')
-            ->where('pic_sub_bidang', '!=', '')
-            ->distinct()
-            ->orderBy('pic_sub_bidang')
-            ->pluck('pic_sub_bidang');
+        $picSubBidangs = \App\Models\Region::orderBy('name')->pluck('name');
 
         return view('projects.edit', compact('project', 'picSubBidangs'));
     }
@@ -277,22 +280,22 @@ class ProjectController extends Controller
         }
 
         $validated = $request->validate([
-            'project_number' => 'required|unique:projects,project_number,' . $project->id,
-            'customer_name' => 'required',
-            'product_name' => 'nullable',
-            'address' => 'nullable',
-            'mutation_type' => 'nullable',
+            'project_number' => 'required|string|max:50|unique:projects,project_number,' . $project->id,
+            'customer_name' => 'required|string|max:150',
+            'product_name' => 'nullable|string|max:100',
+            'address' => 'nullable|string',
+            'mutation_type' => 'nullable|string|max:50',
             'target_activation' => 'nullable|date',
-            'pa_status' => 'nullable',
-            'ptl_name' => 'nullable',
-            'pic_sub_bidang' => 'nullable',
-            'ptl_disposition' => 'nullable',
-            'ptl_confirmation' => 'nullable',
-            'pa_constraint' => 'nullable',
+            'pa_status' => 'nullable|string|max:50',
+            'ptl_id' => 'nullable|exists:users,id',
+            'region_id' => 'nullable|exists:regions,id',
+            'ptl_disposition' => 'nullable|string',
+            'ptl_confirmation' => 'nullable|string|max:100',
+            'pa_constraint' => 'nullable|string',
             'target_rfs' => 'nullable|date',
             'created_date' => 'nullable|date',
             'aging' => 'nullable|integer',
-            'notes' => 'nullable',
+            'notes' => 'nullable|string',
             'target_date' => 'nullable|date',
             'status' => 'required|in:On Progress,Terkendala,Selesai',
         ]);

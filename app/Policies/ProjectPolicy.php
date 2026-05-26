@@ -27,7 +27,7 @@ class ProjectPolicy
         }
 
         if ($user->isPTL()) {
-            return $user->kpnode === $project->pic_sub_bidang;
+            return $user->region_id === $project->region_id;
         }
 
         return false;
@@ -51,7 +51,7 @@ class ProjectPolicy
         }
 
         if ($user->isPTL()) {
-            return $user->kpnode === $project->pic_sub_bidang;
+            return $user->region_id === $project->region_id;
         }
 
         return false;

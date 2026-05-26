@@ -13,10 +13,10 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('email')->unique();
+            $table->string('name', 100);
+            $table->string('email', 150)->unique();
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password', 100);
             $table->enum('role', ['Admin', 'Staff Aktivasi', 'General Manager', 'PTL'])->default('Staff Aktivasi');
             $table->unsignedBigInteger('region_id')->nullable();
             $table->rememberToken();

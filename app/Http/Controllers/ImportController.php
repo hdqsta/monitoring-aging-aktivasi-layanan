@@ -134,11 +134,20 @@ class ImportController extends Controller
         $action = $request->action;
 
         try {
-            Excel::import(new ProjectsImport($action), $filePath);
+            $import = new ProjectsImport($action);
+            Excel::import($import, $filePath);
 
             // Delete temp file
             if (file_exists(storage_path('app/private/' . $filePath))) {
                 unlink(storage_path('app/private/' . $filePath));
+            }
+
+            $warnings = $import->getErrors();
+
+            if (!empty($warnings)) {
+                return redirect()->route('projects.index')
+                    ->with('success', 'Import data selesai!')
+                    ->with('warnings', $warnings);
             }
 
             return redirect()->route('projects.index')->with('success', 'Import data berhasil!');

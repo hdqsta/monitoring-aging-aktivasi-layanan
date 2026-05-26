@@ -10,8 +10,8 @@ return new class extends Migration
     {
         Schema::create('regions', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
-            $table->string('code')->unique();
+            $table->string('name', 100);
+            $table->string('code', 20)->unique();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
@@ -23,18 +23,18 @@ return new class extends Migration
 
         Schema::create('projects', function (Blueprint $table) {
             $table->id();
-            $table->string('project_number')->unique(); // IDPA
-            $table->string('customer_name'); // customerName
+            $table->string('project_number', 50)->unique(); // IDPA
+            $table->string('customer_name', 150); // customerName
             $table->foreignId('region_id')->nullable()->constrained();
-            $table->string('product_name')->nullable(); // namaProduk
+            $table->string('product_name', 100)->nullable(); // namaProduk
             $table->text('address')->nullable(); // alamat
-            $table->string('mutation_type')->nullable(); // jenisMutasi
+            $table->string('mutation_type', 50)->nullable(); // jenisMutasi
             $table->date('target_activation')->nullable(); // TargetAktivasi
             $table->string('installation_status')->nullable(); // statusInstalasiKorporat
-            $table->string('pa_status')->nullable(); // statusPA
+            $table->string('pa_status', 50)->nullable(); // statusPA
             $table->string('ptl_name')->nullable(); // namaPTL
             $table->text('ptl_disposition')->nullable(); // Disposisi PTL
-            $table->string('ptl_confirmation')->nullable(); // Konfirmasi PTL
+            $table->string('ptl_confirmation', 100)->nullable(); // Konfirmasi PTL
             $table->text('pa_constraint')->nullable(); // Kendala PA
             $table->date('target_rfs')->nullable(); // Target RFS
             $table->date('created_date')->nullable(); // CREATEDDATE

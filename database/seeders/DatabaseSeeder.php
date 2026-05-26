@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\AgingSetting;
 use App\Models\Region;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -12,12 +11,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Aging settings
-        AgingSetting::create([
-            'warning_days' => 30,
-            'critical_days' => 90,
-            'overdue_days' => 180,
-        ]);
+        // Aging settings — didelegasikan ke AgingSettingSeeder (idempotent)
+        $this->call(AgingSettingSeeder::class);
 
         // Regions
         $regions = [
@@ -26,10 +21,11 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Jambi', 'code' => 'JB'],
             ['name' => 'Bengkulu', 'code' => 'BK'],
             ['name' => 'Lampung', 'code' => 'LP'],
+            ['name' => 'Bangka Belitung', 'code' => 'BB'],
         ];
 
         foreach ($regions as $region) {
-            Region::create($region);
+            Region::firstOrCreate($region);
         }
 
         // Admin user
@@ -55,6 +51,15 @@ class DatabaseSeeder extends Seeder
             'email' => 'manager@pln.co.id',
             'password' => Hash::make('password'),
             'role' => 'Manager',
+        ]);
+
+        // PTL
+        User::create([
+            'name' => 'PTL User',
+            'email' => 'ptl@pln.co.id',
+            'password' => Hash::make('password'),
+            'role' => 'PTL',
+            'kpnode' => 'Sumatera Selatan',
         ]);
     }
 }

@@ -27,7 +27,15 @@
             </div>
             <div class="bg-white p-6 rounded-[16px] border border-slate-100 shadow-sm transition-all hover:shadow-md">
                 <p class="text-sm font-medium text-slate-500 uppercase tracking-wider">Overdue</p>
-                <p class="text-3xl font-bold text-red-500 mt-2">{{ \App\Models\Project::where('aging_level', 'Overdue')->count() }}</p>
+                <p class="text-3xl font-bold text-red-500 mt-2">
+                    @php
+                        $overdueDays = \App\Helpers\AgingHelper::getSettings()->overdue_days;
+                        $overdueCount = \App\Models\Project::where('status', '!=', 'Selesai')
+                            ->where('created_on', '<', now()->subDays($overdueDays)->startOfDay())
+                            ->count();
+                    @endphp
+                    {{ $overdueCount }}
+                </p>
             </div>
         </div>
 
@@ -150,6 +158,39 @@
                         @endforeach
                     </div>
                 </div>
+
+                @if(Auth::user()->role === 'Admin')
+                {{-- Kamus Pemetaan Sidebar Card --}}
+                <div class="bg-indigo-50 p-6 rounded-[16px] border border-indigo-100 shadow-sm">
+                    <div class="flex items-center mb-4 text-indigo-800">
+                        <svg class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                        </svg>
+                        <h3 class="font-bold text-lg">Kamus Pemetaan</h3>
+                    </div>
+                    <p class="text-sm text-indigo-700 leading-relaxed">
+                        Menemukan nama wilayah typo/alias (contoh: <code>LAMPiNG</code>) saat import? Anda dapat mengarahkannya ke Wilayah resmi secara instan lewat Kamus Pemetaan.
+                    </p>
+                    <div class="mt-4">
+                        <a href="{{ route('region-mappings.index') }}" class="inline-flex items-center justify-center w-full px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors">
+                            Buka Kamus Pemetaan
+                        </a>
+                    </div>
+                </div>
+                @else
+                {{-- Info Box for Officer --}}
+                <div class="bg-indigo-50/50 p-6 rounded-[16px] border border-indigo-100/50 shadow-sm">
+                    <div class="flex items-center mb-4 text-indigo-800">
+                        <svg class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <h3 class="font-bold text-lg text-indigo-800">Nama Wilayah Typo?</h3>
+                    </div>
+                    <p class="text-sm text-indigo-700 leading-relaxed">
+                        Jika terdapat baris proyek yang dilewati karena kesalahan penulisan wilayah (typo/alias, contoh: <code>LAMPiNG</code>), silakan hubungi <strong>Administrator</strong> untuk mendaftarkan nama alias tersebut di Kamus Pemetaan.
+                    </p>
+                </div>
+                @endif
             </div>
         </div>
     </div>

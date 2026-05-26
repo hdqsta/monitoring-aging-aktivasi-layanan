@@ -137,4 +137,176 @@
             @endif
         </div>
     </div>
+
+    {{-- Note Weekly Section --}}
+    <div class="space-y-4">
+        <h4 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
+            <svg class="h-4 w-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            Note Weekly
+        </h4>
+
+        {{-- Form Note Weekly (Admin/Officer/PTL) --}}
+        @auth
+        @php
+            $canWrite = Auth::user()->isAdmin() || Auth::user()->isOfficer() || Auth::user()->isPTL();
+            $isPTL = Auth::user()->isPTL();
+            $paIsEmpty = is_null($project->pa_constraint) || trim($project->pa_constraint) === '' || trim($project->pa_constraint) === '-' || trim($project->pa_constraint) === '----';
+            $isLocked = $isPTL && $paIsEmpty;
+        @endphp
+
+        @if($canWrite)
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden" id="noteWeeklyFormCard-{{ $project->id }}">
+            @if($isLocked)
+            <div class="px-5 py-3 bg-amber-50 border-b border-amber-100 flex items-center gap-2.5">
+                <svg class="h-4 w-4 text-amber-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                <p class="text-xs font-bold text-amber-700">Workflow Lock — Isi Kendala PA terlebih dahulu untuk membuka Note Weekly.</p>
+            </div>
+            @endif
+
+            <div class="p-5 space-y-3">
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Kendala Mingguan</label>
+                    <textarea id="noteKendala-{{ $project->id }}" rows="2" placeholder="{{ $isLocked ? 'Terkunci — isi Kendala PA dulu' : 'Tulis kendala yang dihadapi minggu ini...' }}"
+                        class="block w-full rounded-xl text-sm font-medium placeholder-slate-300 transition-all {{ $isLocked ? 'bg-slate-50 border-slate-100 text-slate-400 cursor-not-allowed' : 'bg-slate-50 border-transparent focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-slate-900' }}"
+                        {{ $isLocked ? 'disabled' : '' }}></textarea>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5">Progress Mingguan</label>
+                    <textarea id="noteProgress-{{ $project->id }}" rows="2" placeholder="{{ $isLocked ? 'Terkunci — isi Kendala PA dulu' : 'Tulis progress pekerjaan minggu ini...' }}"
+                        class="block w-full rounded-xl text-sm font-medium placeholder-slate-300 transition-all {{ $isLocked ? 'bg-slate-50 border-slate-100 text-slate-400 cursor-not-allowed' : 'bg-slate-50 border-transparent focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-slate-900' }}"
+                        {{ $isLocked ? 'disabled' : '' }}></textarea>
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                    <span id="noteStatus-{{ $project->id }}" class="text-xs font-medium text-slate-400"></span>
+                    <button onclick="submitNoteWeekly({{ $project->id }})"
+                        class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all {{ $isLocked ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm shadow-indigo-100 hover:shadow-indigo-200' }}"
+                        {{ $isLocked ? 'disabled' : '' }} id="noteSubmitBtn-{{ $project->id }}">
+                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                        Kirim Note
+                    </button>
+                </div>
+            </div>
+        </div>
+        @endif
+        @endauth
+
+        {{-- Riwayat Note Weekly --}}
+        <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <div class="px-5 py-3 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between">
+                <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Riwayat Catatan</span>
+                <span class="text-[10px] font-bold text-slate-300">{{ $project->noteWeeklies->count() }} catatan</span>
+            </div>
+
+            <div class="divide-y divide-slate-50" id="noteWeeklyList-{{ $project->id }}">
+                @forelse($project->noteWeeklies as $note)
+                <div class="p-5 hover:bg-slate-50/50 transition-colors">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="h-7 w-7 rounded-lg bg-indigo-100 flex items-center justify-center">
+                                <span class="text-[10px] font-black text-indigo-600">{{ strtoupper(substr($note->user->name ?? '?', 0, 2)) }}</span>
+                            </div>
+                            <div>
+                                <span class="text-xs font-black text-slate-900">{{ $note->user->name ?? '-' }}</span>
+                                <span class="text-[10px] font-bold text-slate-300 ml-1.5 px-1.5 py-0.5 bg-slate-50 rounded">{{ $note->user->role ?? '-' }}</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-bold text-slate-300" title="{{ $note->created_at->format('d M Y, H:i') }}">{{ $note->created_at->diffForHumans() }}</span>
+                    </div>
+                    @if($note->kendala)
+                    <div class="mb-2.5">
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <div class="w-1.5 h-1.5 rounded-full bg-red-400"></div>
+                            <span class="text-[9px] font-black text-red-500 uppercase tracking-[0.15em]">Kendala</span>
+                        </div>
+                        <p class="text-sm font-medium text-slate-600 leading-relaxed pl-3">{{ $note->kendala }}</p>
+                    </div>
+                    @endif
+                    @if($note->progress)
+                    <div>
+                        <div class="flex items-center gap-1.5 mb-1">
+                            <div class="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
+                            <span class="text-[9px] font-black text-emerald-500 uppercase tracking-[0.15em]">Progress</span>
+                        </div>
+                        <p class="text-sm font-medium text-slate-600 leading-relaxed pl-3">{{ $note->progress }}</p>
+                    </div>
+                    @endif
+                </div>
+                @empty
+                <div class="flex flex-col items-center justify-center py-10 text-center">
+                    <div class="h-12 w-12 rounded-xl bg-slate-50 flex items-center justify-center mb-3">
+                        <svg class="h-6 w-6 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                    </div>
+                    <p class="text-sm font-bold text-slate-400">Belum ada catatan mingguan</p>
+                    <p class="text-xs font-medium text-slate-300 mt-0.5">Catatan pertama akan muncul di sini.</p>
+                </div>
+                @endforelse
+            </div>
+        </div>
+    </div>
 </div>
+
+<script>
+function submitNoteWeekly(projectId) {
+    const kendala = document.getElementById('noteKendala-' + projectId);
+    const progress = document.getElementById('noteProgress-' + projectId);
+    const statusEl = document.getElementById('noteStatus-' + projectId);
+    const btn = document.getElementById('noteSubmitBtn-' + projectId);
+
+    if (!kendala.value.trim() && !progress.value.trim()) {
+        statusEl.textContent = 'Isi minimal salah satu field.';
+        statusEl.className = 'text-xs font-medium text-red-500';
+        return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Mengirim...';
+    statusEl.textContent = '';
+
+    fetch(`/projects/${projectId}/notes`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify({
+            kendala: kendala.value.trim(),
+            progress: progress.value.trim(),
+        })
+    })
+    .then(response => {
+        if (!response.ok) throw response;
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            statusEl.textContent = '✓ Note berhasil disimpan!';
+            statusEl.className = 'text-xs font-bold text-emerald-600';
+            kendala.value = '';
+            progress.value = '';
+
+            // Reload the detail modal content to show the new note
+            openDetailModal(projectId);
+        }
+    })
+    .catch(async (err) => {
+        let msg = 'Gagal menyimpan note.';
+        try {
+            const data = await err.json();
+            if (data.errors) {
+                msg = Object.values(data.errors).flat().join(' ');
+            } else if (data.message) {
+                msg = data.message;
+            }
+        } catch(e) {}
+        statusEl.textContent = msg;
+        statusEl.className = 'text-xs font-bold text-red-500';
+    })
+    .finally(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg> Kirim Note';
+    });
+}
+</script>
+

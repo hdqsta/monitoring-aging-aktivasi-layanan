@@ -86,8 +86,8 @@ class NotificationController extends Controller
         $user->notifications()->delete();
 
         // 2. Reset last_notified_level on projects so alerts can fire again
-        if ($user->kpnode) {
-            Project::where('pic_sub_bidang', $user->kpnode)
+        if ($user->region_id) {
+            Project::where('region_id', $user->region_id)
                 ->whereNotNull('last_notified_level')
                 ->update(['last_notified_level' => null]);
         }

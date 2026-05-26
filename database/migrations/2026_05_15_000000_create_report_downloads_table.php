@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('report_downloads', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->string('filename');
+            $table->string('filename', 200);
             $table->enum('status', ['pending', 'processing', 'completed', 'failed'])->default('pending');
             $table->enum('format', ['pdf', 'csv'])->nullable();
             $table->string('error_message')->nullable();

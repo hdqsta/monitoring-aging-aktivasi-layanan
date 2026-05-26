@@ -114,14 +114,6 @@ class Project extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function getRegionAttribute(): object
-    {
-        // Fallback to relation name, or 'Unknown'
-        return (object) [
-            'name' => ucwords(strtolower($this->region->name ?? 'Unknown')),
-        ];
-    }
-
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');

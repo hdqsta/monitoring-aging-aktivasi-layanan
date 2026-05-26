@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('kpnode')->nullable()->after('region_id');
+            $table->string('kpnode', 50)->nullable()->after('region_id');
         });
     }
 

@@ -1,0 +1,38 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::table('projects', function (Blueprint $table) {
+            $table->dropColumn([
+                'pic_sub_bidang',
+                'ptl_name',
+                'aging',
+                'aging_days',
+                'aging_level'
+            ]);
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::table('projects', function (Blueprint $table) {
+            $table->string('pic_sub_bidang')->nullable();
+            $table->string('ptl_name')->nullable();
+            $table->integer('aging')->nullable();
+            $table->integer('aging_days')->default(0);
+            $table->enum('aging_level', ['On Track', 'Warning', 'Critical', 'Overdue'])->default('On Track');
+        });
+    }
+};

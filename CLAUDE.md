@@ -45,6 +45,8 @@ Laravel 12 application for **Monitoring & Aging Proyek Aktivasi Layanan** at PT 
 ```bash
 # Setup (first time)
 composer install
+cp .env.example .env
+php artisan key:generate
 php artisan migrate
 php artisan db:seed
 
@@ -52,7 +54,8 @@ php artisan db:seed
 php artisan serve
 
 # Run tests
-php artisan test
+php artisan test                    # all tests
+php artisan test --filter=TestName  # single test
 
 # Build assets
 npm run dev
@@ -63,6 +66,17 @@ php artisan cache:clear
 php artisan config:clear
 composer dump-autoload
 ```
+
+## Database Schema
+
+- **users** - name, email, password, role, region_id (foreign key)
+- **projects** - main data table with 50+ columns + JSON `details` field
+- **regions** - name, code, is_active
+- **aging_settings** - warning_days, critical_days, overdue_days (singleton)
+- **notifications** - user_id, type, data (JSON), read_at
+- **note_weeklies** - project_id, week_number, year, notes, created_by
+- **activity_logs** - log_name, description, subject_type, subject_id, properties (JSON)
+- **region_mappings** - region_id, mapping_type, mapping_value
 
 ## Architecture
 
@@ -87,13 +101,14 @@ composer dump-autoload
 
 Custom `RoleMiddleware` protects routes:
 
-| Role            | Access                                                         |
-| --------------- | -------------------------------------------------------------- |
-| Admin           | Full CRUD, import Excel, manage users/regions, delete projects |
-| Staff Aktivasi  | Import Excel, view projects, update status/constraints         |
-| General Manager | Read-only dashboard                                            |
+| Role    | Access                                                   |
+| ------- | -------------------------------------------------------- |
+| Admin   | Full CRUD, import, manage users/regions, delete projects |
+| Officer | Import Excel, view/update projects, progress notes       |
+| PTL     | View projects, notifications, update status              |
+| Manager | Read-only executive dashboard                            |
 
-Routes use middleware: `role:Admin`, `role:Admin,Staff Aktivasi`
+Roles: `Admin`, `Officer`, `PTL`, `Manager`
 
 ### Data Structure
 

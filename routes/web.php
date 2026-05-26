@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AgingSettingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\NoteWeeklyController;
@@ -72,9 +73,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/projects/reset-all', [ProjectController::class, 'resetAllAgingLevels'])->name('projects.reset-all');
         Route::get('/data-master/{picSubBidang}/projects', [RegionController::class, 'getProjects'])->name('data-master.projects');
         Route::resource('users', UserController::class);
-        
+
         // Region Mapping (Kamus Pemetaan)
         Route::resource('region-mappings', \App\Http\Controllers\RegionMappingController::class)->only(['index', 'store', 'update']);
+
+        // Aging Settings — konfigurasi threshold oleh Admin
+        Route::post('/admin/aging-settings', [AgingSettingController::class, 'update'])->name('admin.aging-settings.update');
     });
 
     // === Manager route group — read-only global access ===

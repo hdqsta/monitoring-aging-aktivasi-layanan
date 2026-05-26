@@ -26,7 +26,7 @@ class UpdateProgressRequest extends FormRequest
         return [
             'pa_constraint' => 'required|string|max:500',
             'target_rfs' => 'nullable|date',
-            'ptl_confirmation' => 'nullable|string|max:255',
+            'ptl_confirmation' => 'nullable|string|max:100',
             'ptl_disposition' => 'nullable|string|max:255',
             'status' => 'nullable|in:On Progress,Terkendala,Selesai',
         ];

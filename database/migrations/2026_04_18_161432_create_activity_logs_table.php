@@ -13,9 +13,11 @@ return new class extends Migration
     {
         Schema::create('activity_logs', function (Blueprint $table) {
             $table->id();
-            $table->nullableMorphs('subject', 'subject');
-            $table->nullableMorphs('causer', 'causer');
-            $table->string('log_name')->nullable();
+            $table->string('subject_type', 150)->nullable();
+            $table->unsignedBigInteger('subject_id')->nullable();
+            $table->string('causer_type', 150)->nullable();
+            $table->unsignedBigInteger('causer_id')->nullable();
+            $table->string('log_name', 100)->nullable();
             $table->text('description');
             $table->json('properties')->nullable();
             $table->timestamps();

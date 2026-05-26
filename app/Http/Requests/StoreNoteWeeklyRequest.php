@@ -7,11 +7,12 @@ use Illuminate\Foundation\Http\FormRequest;
 class StoreNoteWeeklyRequest extends FormRequest
 {
     /**
-     * Only PTL can create note_weekly entries.
+    * Admin, Officer, and PTL can create note_weekly entries.
      */
     public function authorize(): bool
     {
-        return $this->user()->isPTL();
+       $user = $this->user();
+        return $user->isAdmin() || $user->isOfficer() || $user->isPTL();
     }
 
     /**
@@ -27,11 +28,17 @@ class StoreNoteWeeklyRequest extends FormRequest
 
     /**
      * Workflow Lock: block progress if project's pa_constraint is null.
+     * Only enforced for PTL — Admin/Officer can write notes anytime.
      * This is the server-side enforcement — client-side lock in Alpine.js is UX guidance only.
      */
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
+            // Workflow Lock only applies to PTL
+            if (!$this->user()->isPTL()) {
+                return;
+            }
+
             $project = $this->route('project'); // Route Model Binding
 
             // Check both null AND empty string — Excel imports may write '' instead of NULL

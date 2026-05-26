@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('projects', function (Blueprint $table) {
-            $table->string('last_notified_level')->nullable()->after('aging_level');
+            $table->string('last_notified_level', 20)->nullable()->after('aging_level');
         });
     }
 
