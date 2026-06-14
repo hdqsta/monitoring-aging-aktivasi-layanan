@@ -1,65 +1,144 @@
-HEAD
+# SIMONA — Monitoring Aging Aktivasi Layanan
 
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+[![Laravel Version](https://img.shields.io/badge/Laravel-11.x-red.svg)](https://laravel.com)
+[![PHP Version](https://img.shields.io/badge/PHP-%3E%3D%208.2-blue.svg)](https://php.net)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**SIMONA** adalah sistem monitoring yang dirancang khusus untuk **mengeliminasi asimetri informasi** dan menetapkan **jejak audit absolut (*absolute audit trail*)** dalam proyek aktivasi layanan pada **PT PLN ICON PLUS SBU Regional Sumbagsel**.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## 📌 Fitur Utama & Arsitektur (The Triple-Layer Audit Trap)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Sistem dirancang untuk mencegah "blind spot" (titik buta) dalam pemantauan proyek melalui 4 lapisan audit:
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+1. **Lapis 1 — Otomasi (Aging):** Perhitungan otomatis masa penuaan (*aging*) proyek setiap hari berdasarkan tanggal `CREATEDON`.
+2. **Lapis 2 — Workflow Lock (FormRequest):** Validasi integritas data yang ketat. Pembaruan progress mingguan akan dikunci (*lock*) jika `kendala_pa` bernilai `NULL`.
+3. **Lapis 3 — Eskalasi Audit (Dashboard GM):** Menampilkan anomali data dengan atribusi identitas lengkap (User ID, Timestamp) untuk menjamin akuntabilitas.
+4. **Lapis 4 — Proses 8.0 (Manager PDF):** Pembuatan laporan PDF secara sinkron untuk jejak audit tingkat manajer dan pendukung keputusan.
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## 🛠️ Tech Stack
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- **Framework:** Laravel 11
+- **Autentikasi:** Laravel Breeze
+- **Frontend:** Blade, Tailwind CSS, Alpine.js
+- **Database:** MySQL (Eloquent ORM)
+- **Pustaka Utama:**
+  - `maatwebsite/excel` (Import/Export Excel)
+  - `ApexCharts` (Visualisasi Grafik Dashboard)
+  - `barryvdh/laravel-dompdf` (Reporting PDF)
+- **Task Runner:** Laravel Scheduler (Kalkulasi Aging harian)
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## 👥 Hak Akses & Peran (Roles & Permissions)
 
-### Premium Partners
+* **Admin:** Akses penuh ke seluruh sistem, manajemen pengguna, import Excel, dan konfigurasi sistem.
+* **Staff Aktivasi (PTL / Staff):** Akses terbatas berdasarkan wilayah kerja (`kpnode`). Hanya dapat memperbarui status dan mencatat kendala pada proyek yang ditugaskan ke wilayah mereka.
+* **General Manager (GM):** Akses baca (*read-only*) untuk semua dashboard dan laporan di seluruh wilayah, serta akses khusus ke **Panel Anomali Audit Trail**.
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+---
 
-## Contributing
+## 📐 Aturan Bisnis Utama
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 1. Klasifikasi Kategori Aging (Penuaan Proyek)
+Kategori dihitung berdasarkan selisih hari antara tanggal saat ini dan tanggal proyek dibuat (`CREATEDON`):
+- 🟢 **0–30 Hari:** Hijau (Normal)
+- 🟡 **31–90 Hari:** Kuning (Perlu Perhatian)
+- 🟠 **91–180 Hari:** Oranye (Kritis)
+- 🔴 **> 180 Hari:** Merah (Sangat Kritis)
 
-## Code of Conduct
+### 2. Validasi Status Kombinasi (Import Excel)
+Sistem memvalidasi kombinasi antara `statusPA` dan `statusInstalasiKorporat`:
+* **Kombinasi Valid:**
+  - `(AKTIVASI, OPEN)`
+  - `(AKTIVASI, ON PROGRESS)`
+  - `(AKTIVASI, BAI)`
+  - `(READY TO BILL, BAI)`
+  - `(READY TO BILL, DONE)`
+  - `(PA CANCEL, CANCEL)`
+* **Kombinasi Tidak Valid (Akan Ditolak):**
+  - `READY TO BILL` dengan `ON PROGRESS` / `OPEN`
+  - `PA CANCEL` dengan status apa pun selain `CANCEL`
+  - `AKTIVASI` dengan `DONE` / `CANCEL`
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## 🚀 Panduan Instalasi Lokal
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Prasyarat
+Sebelum menginstal, pastikan komputer Anda sudah memiliki:
+* PHP >= 8.2 (dengan ekstensi PDO, Mbstring, XML, dan SQLite untuk testing jika diperlukan)
+* Composer
+* Node.js & NPM
+* MySQL / MariaDB (melalui Laragon, XAMPP, atau instalasi lokal lainnya)
 
-## License
+### Langkah-langkah Pengaturan
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+1. **Clone Repository**
+   ```bash
+   git clone https://github.com/hdqsta/monitoring-aging-aktivasi-layanan.git
+   cd monitoring-aging-aktivasi-layanan
+   ```
 
-# monitoring-aging-aktivasi-layanan
+2. **Instal Dependensi PHP**
+   ```bash
+   composer install
+   ```
 
-LA project
+3. **Instal Dependensi Node.js**
+   ```bash
+   npm install
+   ```
+
+4. **Konfigurasi Environment**
+   Salin file `.env.example` menjadi `.env` dan sesuaikan koneksi database Anda:
+   ```bash
+   cp .env.example .env
+   ```
+   *Buka file `.env` dan atur database:*
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=monitoring_aging_db
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+5. **Generate Application Key**
+   ```bash
+   php artisan key:generate
+   ```
+
+6. **Jalankan Migrasi & Database Seeder**
+   ```bash
+   php artisan migrate --seed
+   ```
+
+7. **Compile Assets Frontend**
+   Untuk mode pengembangan (Hot Reload):
+   ```bash
+   npm run dev
+   ```
+   Untuk mode produksi (Compile final):
+   ```bash
+   npm run build
+   ```
+
+8. **Jalankan Worker & Scheduler (Latar Belakang)**
+   Untuk memproses antrean (Queue) seperti pembuatan PDF laporan:
+   ```bash
+   php artisan queue:work
+   ```
+   Untuk menjalankan kalkulasi aging harian secara otomatis:
+   ```bash
+   php artisan schedule:work
+   ```
+
+---
+
+## 🤝 Lisensi
+Proyek ini dilisensikan di bawah lisensi MIT.
