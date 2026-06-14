@@ -19,7 +19,10 @@ class DashboardController extends Controller
         // 1. STATISTIK UTAMA (Sargable Aggregation)
         $statsQuery = Project::query();
         if ($user->isPTL()) {
-            $statsQuery->where('ptl_id', $user->id);
+            $statsQuery->where(function ($q) use ($user) {
+                $q->where('ptl_id', $user->id)
+                  ->orWhereRaw('LOWER(TRIM(ptl_disposition)) = LOWER(TRIM(?))', [$user->name]);
+            });
         }
 
         $stats = $statsQuery->selectRaw("
@@ -27,10 +30,10 @@ class DashboardController extends Controller
             SUM(CASE WHEN status = 'On Progress' THEN 1 ELSE 0 END) as on_progress,
             SUM(CASE WHEN status = 'Terkendala' THEN 1 ELSE 0 END) as terkendala,
             SUM(CASE WHEN status = 'Selesai' THEN 1 ELSE 0 END) as selesai,
-            SUM(CASE WHEN status != 'Selesai' AND created_on >= DATE_SUB(?, INTERVAL ? DAY) THEN 1 ELSE 0 END) as on_track,
-            SUM(CASE WHEN status != 'Selesai' AND created_on < DATE_SUB(?, INTERVAL ? DAY) AND created_on >= DATE_SUB(?, INTERVAL ? DAY) THEN 1 ELSE 0 END) as warning,
-            SUM(CASE WHEN status != 'Selesai' AND created_on < DATE_SUB(?, INTERVAL ? DAY) AND created_on >= DATE_SUB(?, INTERVAL ? DAY) THEN 1 ELSE 0 END) as critical,
-            SUM(CASE WHEN status != 'Selesai' AND created_on < DATE_SUB(?, INTERVAL ? DAY) THEN 1 ELSE 0 END) as overdue
+            SUM(CASE WHEN status != 'Selesai' AND DATE(created_on) >= DATE_SUB(?, INTERVAL ? DAY) THEN 1 ELSE 0 END) as on_track,
+            SUM(CASE WHEN status != 'Selesai' AND DATE(created_on) < DATE_SUB(?, INTERVAL ? DAY) AND DATE(created_on) >= DATE_SUB(?, INTERVAL ? DAY) THEN 1 ELSE 0 END) as warning,
+            SUM(CASE WHEN status != 'Selesai' AND DATE(created_on) < DATE_SUB(?, INTERVAL ? DAY) AND DATE(created_on) >= DATE_SUB(?, INTERVAL ? DAY) THEN 1 ELSE 0 END) as critical,
+            SUM(CASE WHEN status != 'Selesai' AND DATE(created_on) < DATE_SUB(?, INTERVAL ? DAY) THEN 1 ELSE 0 END) as overdue
         ", [
             $today, $settings->warning_days,
             $today, $settings->warning_days, $today, $settings->critical_days,
@@ -40,12 +43,22 @@ class DashboardController extends Controller
 
         // 2. PROYEK UMUR TERTINGGI (TOP 10)
         $oldestQuery = Project::withAging()->with(['region', 'ptl'])->where('status', '!=', 'Selesai');
-        if ($user->isPTL()) { $oldestQuery->where('ptl_id', $user->id); }
+        if ($user->isPTL()) {
+            $oldestQuery->where(function ($q) use ($user) {
+                $q->where('ptl_id', $user->id)
+                  ->orWhereRaw('LOWER(TRIM(ptl_disposition)) = LOWER(TRIM(?))', [$user->name]);
+            });
+        }
         $oldestProjects = $oldestQuery->orderByDesc('aging_days')->limit(10)->get();
 
         // 3. PROYEK OVERDUE (TOP 10) - Based on target_activation
         $overdueQuery = Project::withAging()->with(['region', 'ptl'])->where('status', '!=', 'Selesai')->where('target_activation', '<', $today);
-        if ($user->isPTL()) { $overdueQuery->where('ptl_id', $user->id); }
+        if ($user->isPTL()) {
+            $overdueQuery->where(function ($q) use ($user) {
+                $q->where('ptl_id', $user->id)
+                  ->orWhereRaw('LOWER(TRIM(ptl_disposition)) = LOWER(TRIM(?))', [$user->name]);
+            });
+        }
         $overdueProjects = $overdueQuery->orderByRaw('DATEDIFF(?, target_activation) DESC', [$today])->limit(10)->get();
 
         // 4. DATA CHART PER PIC SUB BIDANG
@@ -67,7 +80,12 @@ class DashboardController extends Controller
         $paConstraintQuery = Project::where('status', '!=', 'Selesai')
             ->whereNotNull('pa_constraint')
             ->where('pa_constraint', '!=', '00 Tidak Ada Kendala');
-        if ($user->isPTL()) { $paConstraintQuery->where('ptl_id', $user->id); }
+        if ($user->isPTL()) {
+            $paConstraintQuery->where(function ($q) use ($user) {
+                $q->where('ptl_id', $user->id)
+                  ->orWhereRaw('LOWER(TRIM(ptl_disposition)) = LOWER(TRIM(?))', [$user->name]);
+            });
+        }
         $paConstraintData = $paConstraintQuery->selectRaw('pa_constraint, COUNT(*) as count')
             ->groupBy('pa_constraint')
             ->orderByDesc('count')
@@ -89,14 +107,21 @@ class DashboardController extends Controller
             $completionData[] = $monthlyCompletion->where('month', $month)->first()?->count ?? 0;
         }
 
-        // 8. MANAGER ANOMALI AUDIT TRAIL
+        // =========================================================================
+        // LAPIS 3 — ESKALASI AUDIT: PANEL ANOMALI AUDIT TRAIL
+        // Mengidentifikasi proyek-proyek aktif yang datanya tidak lengkap (pa_constraint atau target_rfs NULL).
+        // Penjelasan Lengkap: cheatsheet_sidang.md -> Section 6 (Panel Anomali Audit Trail)
+        // =========================================================================
         $anomaliProjects = collect();
+        $anomaliByPtl = collect();
         $targetRfsWarnings = collect();
 
         if ($user->isManager()) {
+            // CTRL + / : Query proyek bermasalah/anomali untuk level Manager dengan pemuatan relasi pengubah terakhir (updater)
             $anomaliProjects = Project::withAging()->with(['updater:id,name', 'region', 'ptl'])
                 ->where('status', '!=', 'Selesai')
                 ->where(function ($q) {
+                    // CTRL + / : Cari proyek yang kendala atau RFS-nya kosong
                     $q->whereNull('pa_constraint')
                       ->orWhere('pa_constraint', '')
                       ->orWhereNull('target_rfs');
@@ -105,6 +130,31 @@ class DashboardController extends Controller
                 ->limit(50)
                 ->get();
 
+            // CTRL + / : Kelompokkan proyek anomali per PTL untuk mempermudah pemantauan
+            $anomaliByPtl = $anomaliProjects->filter(fn($p) => !empty($p->ptl_id))
+                ->groupBy('ptl_id')
+                ->map(function ($projects) {
+                    $firstProj = $projects->first();
+                    $ptl = $firstProj->ptl;
+                    if (!$ptl) return null;
+
+                    // CTRL + / : Generate template pesan eskalasi
+                    $projectDetails = $projects->map(fn($p) => "- IDPA #" . $p->project_number . " (" . $p->customer_name . ")")->join("\n");
+                    $waMessage = "Halo PTL " . ($ptl->name ?? 'Rekan PTL') . ",\n\nMohon periksa proyek SIMONA berikut yang terdeteksi memiliki anomali (Kendala PA Kosong / Target RFS Belum Diisi):\n\n" . $projectDetails . "\n\nMohon segera lengkapi datanya di aplikasi. Terima kasih.";
+
+                    return [
+                        'ptl_id' => $ptl->id,
+                        'ptl_name' => $ptl->name,
+                        'ptl_email' => $ptl->email,
+                        'count' => $projects->count(),
+                        'wa_url' => "https://api.whatsapp.com/send?text=" . urlencode($waMessage),
+                    ];
+                })
+                ->filter()
+                ->sortByDesc('count')
+                ->values();
+
+            // CTRL + / : Identifikasi keterlambatan/anomali khusus pada Target RFS yang sudah lewat tanggal hari ini
             $targetRfsWarnings = Project::withAging()->with(['region', 'ptl'])
                 ->where('status', '!=', 'Selesai')
                 ->where(function ($q) use ($today) {
@@ -120,7 +170,7 @@ class DashboardController extends Controller
             'stats', 'oldestProjects', 'overdueProjects',
             'picSubBidangData', 'statusData', 'months', 'completionData',
             'paConstraintData', 'anomaliProjects', 'targetRfsWarnings',
-            'agingSettings'
+            'anomaliByPtl', 'agingSettings'
         ));
     }
 }

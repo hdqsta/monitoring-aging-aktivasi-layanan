@@ -3,16 +3,28 @@
 @section('title', 'Manajemen Pengguna')
 
 @section('content')
-<div class="py-12 bg-slate-50 min-h-screen" x-data="{ openModal: false, userRole: '' }">
+<div class="py-12 bg-slate-50 min-h-screen"
+     x-data="{
+        openModal: false,
+        editModal: false,
+        userRole: '',
+        editUserRole: '',
+        editUser: {},
+        openEdit(user) {
+            this.editUser = user;
+            this.editUserRole = user.role;
+            this.editModal = true;
+        }
+     }">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         <!-- Header Section -->
         <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div>
                 <h1 class="text-3xl font-bold text-slate-900">Manajemen Pengguna</h1>
                 <p class="mt-1 text-slate-500">Kelola akses dan peranan pengguna dalam sistem.</p>
             </div>
-            <button @click="openModal = true" class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors duration-200">
+            <button @click="openModal = true; userRole = ''" class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors duration-200">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                 </svg>
@@ -21,13 +33,13 @@
         </div>
 
         @if(session('success'))
-        <div class="mb-6 p-4 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 rounded-r-lg shadow-sm">
+        <div class="mb-6 p-4 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 rounded-r-lg shadow-sm font-semibold text-sm">
             {{ session('success') }}
         </div>
         @endif
 
         @if(session('error'))
-        <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-r-lg shadow-sm">
+        <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-r-lg shadow-sm font-semibold text-sm">
             {{ session('error') }}
         </div>
         @endif
@@ -77,7 +89,7 @@
                                         {{ $user->kpnode ?: ($user->region->name ?? '-') }}
                                     </span>
                                     @if(isset($ptlAnomalies[$user->id]))
-                                        <div class="mt-1 flex items-center gap-1.5 text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-100 w-fit" 
+                                        <div class="mt-1 flex items-center gap-1.5 text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-100 w-fit"
                                              title="PTL ini juga ditemukan di wilayah: {{ implode(', ', $ptlAnomalies[$user->id]) }}">
                                             <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
                                                 <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
@@ -90,6 +102,24 @@
                             </td>
                             <td class="px-6 py-4">
                                 <div class="flex justify-center items-center gap-2">
+                                    {{-- Edit Button --}}
+                                    <button type="button"
+                                            @click="openEdit({
+                                                id: {{ $user->id }},
+                                                name: '{{ addslashes($user->name) }}',
+                                                email: '{{ addslashes($user->email) }}',
+                                                role: '{{ $user->role }}',
+                                                ptl_name: '{{ addslashes($user->ptl_name ?? '') }}',
+                                                kpnode: '{{ addslashes($user->kpnode ?? '') }}',
+                                                region_id: '{{ $user->region_id ?? '' }}'
+                                            })"
+                                            class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors duration-200" title="Edit Pengguna">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </svg>
+                                    </button>
+
+                                    {{-- Delete Button --}}
                                     <form action="{{ route('users.destroy', $user) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna ini?')">
                                         @csrf
                                         @method('DELETE')
@@ -120,9 +150,9 @@
         </div>
     </div>
 
-    <!-- User Creation Modal -->
-    <div x-show="openModal" 
-         class="fixed inset-0 z-50 overflow-y-auto" 
+    {{-- ==================== MODAL: TAMBAH PENGGUNA ==================== --}}
+    <div x-show="openModal"
+         class="fixed inset-0 z-50 overflow-y-auto"
          x-transition:enter="transition ease-out duration-300"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100"
@@ -130,10 +160,8 @@
          x-transition:leave-start="opacity-100"
          x-transition:leave-end="opacity-0"
          style="display: none;">
-        
-        <!-- Backdrop -->
-        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"></div>
 
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"></div>
         <div class="flex items-center justify-center min-h-screen p-4">
             <div x-show="openModal"
                  @click.away="openModal = false"
@@ -144,7 +172,7 @@
                  x-transition:leave-start="opacity-100 scale-100"
                  x-transition:leave-end="opacity-0 scale-95"
                  class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 overflow-hidden border border-slate-100">
-                
+
                 <div class="mb-6">
                     <h3 class="text-xl font-bold text-slate-900">Tambah Pengguna Baru</h3>
                     <p class="text-sm text-slate-500 mt-1">Lengkapi informasi untuk mendaftarkan pengguna baru.</p>
@@ -152,24 +180,24 @@
 
                 <form action="{{ route('users.store') }}" method="POST" class="space-y-5">
                     @csrf
-                    
+
                     <div>
                         <label for="name" class="block text-sm font-bold text-slate-700 mb-1">Nama Lengkap</label>
-                        <input type="text" name="name" id="name" required 
+                        <input type="text" name="name" id="name" required
                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                                placeholder="Masukkan nama lengkap">
                     </div>
 
                     <div>
                         <label for="email" class="block text-sm font-bold text-slate-700 mb-1">Email</label>
-                        <input type="email" name="email" id="email" required 
+                        <input type="email" name="email" id="email" required
                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                                placeholder="nama@email.com">
                     </div>
 
                     <div>
                         <label for="password" class="block text-sm font-bold text-slate-700 mb-1">Password</label>
-                        <input type="password" name="password" id="password" required 
+                        <input type="password" name="password" id="password" required
                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                                placeholder="••••••••">
                     </div>
@@ -186,13 +214,26 @@
                         </select>
                     </div>
 
-                    <!-- Conditional Nama PTL Field -->
-                    <div x-show="userRole === 'PTL'" 
-                         x-transition:enter="transition ease-out duration-300"
+                    <div x-show="userRole === 'Officer'"
+                         x-transition:enter="transition ease-out duration-200"
+                         x-transition:enter-start="opacity-0 -translate-y-2"
+                         x-transition:enter-end="opacity-100 translate-y-0">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Wilayah (Region)</label>
+                        <select name="region_id"
+                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                            <option value="">- Pilih Wilayah -</option>
+                            @foreach($regions as $region)
+                            <option value="{{ $region->id }}">{{ $region->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div x-show="userRole === 'PTL'"
+                         x-transition:enter="transition ease-out duration-200"
                          x-transition:enter-start="opacity-0 -translate-y-2"
                          x-transition:enter-end="opacity-100 translate-y-0">
                         <label for="ptl_name" class="block text-sm font-bold text-slate-700 mb-1">Nama PTL</label>
-                        <select name="ptl_name" id="ptl_name" :required="userRole === 'PTL'"
+                        <select name="ptl_name" id="ptl_name"
                                 class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
                             <option value="">- Pilih Nama PTL -</option>
                             @foreach($ptlNames as $name)
@@ -201,9 +242,8 @@
                         </select>
                     </div>
 
-                    <!-- Conditional KPNODE Field (PTL only) -->
-                    <div x-show="userRole === 'PTL'" 
-                         x-transition:enter="transition ease-out duration-300"
+                    <div x-show="userRole === 'PTL'"
+                         x-transition:enter="transition ease-out duration-200"
                          x-transition:enter-start="opacity-0 -translate-y-2"
                          x-transition:enter-end="opacity-100 translate-y-0">
                         <label for="kpnode" class="block text-sm font-bold text-slate-700 mb-1">KPNODE (Wilayah Isolasi)</label>
@@ -214,18 +254,156 @@
                             <option value="{{ $kpnode }}">{{ $kpnode }}</option>
                             @endforeach
                         </select>
-                        <p class="mt-1 text-xs text-slate-400">Data KPNODE diambil dari kolom PIC Sub Bidang di data proyek (Excel import).</p>
+                        <p class="mt-1 text-xs text-slate-400">Data KPNODE diambil dari kolom PIC Sub Bidang di data proyek.</p>
                     </div>
 
-
-                    <div class="flex items-center justify-end gap-3 pt-4">
+                    <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
                         <button type="button" @click="openModal = false"
                                 class="px-5 py-2 text-sm font-semibold text-slate-500 hover:text-slate-700 transition-colors">
                             Batal
                         </button>
-                        <button type="submit" 
+                        <button type="submit"
                                 class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg shadow-sm transition-all duration-200">
                             Simpan Pengguna
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {{-- ==================== MODAL: EDIT PENGGUNA ==================== --}}
+    <div x-show="editModal"
+         class="fixed inset-0 z-50 overflow-y-auto"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         style="display: none;">
+
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"></div>
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div x-show="editModal"
+                 @click.away="editModal = false"
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0 scale-95"
+                 x-transition:enter-end="opacity-100 scale-100"
+                 x-transition:leave="transition ease-in duration-200"
+                 x-transition:leave-start="opacity-100 scale-100"
+                 x-transition:leave-end="opacity-0 scale-95"
+                 class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 border border-slate-100">
+
+                <!-- Header -->
+                <div class="mb-6 flex items-start justify-between">
+                    <div>
+                        <h3 class="text-xl font-bold text-slate-900">Edit Pengguna</h3>
+                        <p class="text-sm text-slate-500 mt-1">Perbarui informasi pengguna yang dipilih.</p>
+                    </div>
+                    <button @click="editModal = false" class="text-slate-400 hover:text-slate-600 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <form :action="`{{ url('/users') }}/${editUser.id}`" method="POST" class="space-y-5">
+                    @csrf
+                    @method('PUT')
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Nama Lengkap</label>
+                        <input type="text" name="name" :value="editUser.name" required
+                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                               placeholder="Masukkan nama lengkap">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Email</label>
+                        <input type="email" name="email" :value="editUser.email" required
+                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                               placeholder="nama@email.com">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">
+                            Password Baru
+                            <span class="text-slate-400 font-normal text-xs">(Kosongkan jika tidak ingin diubah)</span>
+                        </label>
+                        <input type="password" name="password"
+                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                               placeholder="••••••••">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Peranan (Role)</label>
+                        <select name="role" x-model="editUserRole" required
+                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                            <option value="Admin">Admin</option>
+                            <option value="Officer">Officer</option>
+                            <option value="Manager">Manager</option>
+                            <option value="PTL">PTL</option>
+                        </select>
+                    </div>
+
+                    <!-- Officer: Region -->
+                    <div x-show="editUserRole === 'Officer'"
+                         x-transition:enter="transition ease-out duration-200"
+                         x-transition:enter-start="opacity-0 -translate-y-2"
+                         x-transition:enter-end="opacity-100 translate-y-0">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Wilayah (Region)</label>
+                        <select name="region_id"
+                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                            <option value="">- Pilih Wilayah -</option>
+                            @foreach($regions as $region)
+                            <option value="{{ $region->id }}" :selected="editUser.region_id == '{{ $region->id }}'">{{ $region->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <!-- PTL: Nama PTL -->
+                    <div x-show="editUserRole === 'PTL'"
+                         x-transition:enter="transition ease-out duration-200"
+                         x-transition:enter-start="opacity-0 -translate-y-2"
+                         x-transition:enter-end="opacity-100 translate-y-0">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">Nama PTL</label>
+                        <select name="ptl_name"
+                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                            <option value="">- Pilih Nama PTL -</option>
+                            @foreach($ptlNames as $name)
+                            <option value="{{ $name }}" :selected="editUser.ptl_name === '{{ addslashes($name) }}'">{{ $name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <!-- PTL: KPNODE -->
+                    <div x-show="editUserRole === 'PTL'"
+                         x-transition:enter="transition ease-out duration-200"
+                         x-transition:enter-start="opacity-0 -translate-y-2"
+                         x-transition:enter-end="opacity-100 translate-y-0">
+                        <label class="block text-sm font-bold text-slate-700 mb-1">KPNODE (Wilayah Isolasi)</label>
+                        <select name="kpnode"
+                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                            <option value="">- Pilih KPNODE -</option>
+                            @foreach($kpnodeOptions as $kpnode)
+                            <option value="{{ $kpnode }}" :selected="editUser.kpnode === '{{ $kpnode }}'">{{ $kpnode }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-slate-400">Data KPNODE diambil dari kolom PIC Sub Bidang di data proyek.</p>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+                        <button type="button" @click="editModal = false"
+                                class="px-5 py-2 text-sm font-semibold text-slate-500 hover:text-slate-700 transition-colors">
+                            Batal
+                        </button>
+                        <button type="submit"
+                                class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-lg shadow-sm transition-all duration-200 flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            Simpan Perubahan
                         </button>
                     </div>
                 </form>

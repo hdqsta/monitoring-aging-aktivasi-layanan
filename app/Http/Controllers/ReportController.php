@@ -16,6 +16,11 @@ class ReportController extends Controller
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'region_id' => 'nullable|exists:regions,id',
+        ], [
+            'end_date.after_or_equal' => 'Tanggal akhir tidak boleh lebih tua dibanding tanggal mulai.',
+            'start_date.date' => 'Format tanggal mulai tidak valid.',
+            'end_date.date' => 'Format tanggal akhir tidak valid.',
+            'region_id.exists' => 'Wilayah yang dipilih tidak valid.',
         ]);
 
         $user = auth()->user();

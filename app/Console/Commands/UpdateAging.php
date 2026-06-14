@@ -31,26 +31,15 @@ class UpdateAging extends Command
         $settings = AgingHelper::getSettings();
         $this->info("Aging thresholds — Warning: {$settings->warning_days}d, Critical: {$settings->critical_days}d, Overdue: {$settings->overdue_days}d");
 
-        // Pre-load all region mappings: [pic_sub_bidang_value => region_id]
-        $regionMappings = RegionMapping::allMappings();
-
-        // Pre-load Officer users grouped by region_id
-        $staffByRegion = User::where('role', 'Officer')
-            ->whereNotNull('region_id')
+        // Pre-load PTL users indexed by id
+        $ptlById = User::where('role', 'PTL')
             ->get()
-            ->groupBy('region_id');
-
-        // Pre-load PTL users indexed by kpnode
-        $ptlByKpnode = User::where('role', 'PTL')
-            ->whereNotNull('kpnode')
-            ->where('kpnode', '!=', '')
-            ->get()
-            ->groupBy('kpnode');
+            ->keyBy('id');
 
         $updatedCount = 0;
         $notifiedCount = 0;
 
-        Project::chunk(100, function ($projects) use (&$updatedCount, &$notifiedCount, $regionMappings, $staffByRegion, $ptlByKpnode) {
+        Project::chunk(100, function ($projects) use (&$updatedCount, &$notifiedCount, $ptlById) {
             foreach ($projects as $project) {
                 // Save triggers aging recalculation in Project::boot()
                 $project->save();
@@ -80,18 +69,19 @@ class UpdateAging extends Command
                 // Determine recipients
                 $recipients = collect();
 
-                // Officer: match via region_mappings
-                $picSubBidang = $project->pic_sub_bidang;
-                if ($picSubBidang && isset($regionMappings[$picSubBidang])) {
-                    $regionId = $regionMappings[$picSubBidang];
-                    if (isset($staffByRegion[$regionId])) {
-                        $recipients = $recipients->merge($staffByRegion[$regionId]);
-                    }
+                // PTL: match via ptl_id
+                if ($project->ptl_id && isset($ptlById[$project->ptl_id])) {
+                    $recipients->push($ptlById[$project->ptl_id]);
                 }
 
-                // PTL: match via kpnode against pic_sub_bidang
-                if ($picSubBidang && isset($ptlByKpnode[$picSubBidang])) {
-                    $recipients = $recipients->merge($ptlByKpnode[$picSubBidang]);
+                // PTL: match via ptl_disposition
+                if (!empty($project->ptl_disposition)) {
+                    $dispPtl = User::where('role', 'PTL')
+                        ->whereRaw('LOWER(TRIM(name)) = LOWER(TRIM(?))', [$project->ptl_disposition])
+                        ->first();
+                    if ($dispPtl) {
+                        $recipients->push($dispPtl);
+                    }
                 }
 
                 // Deduplicate by user id

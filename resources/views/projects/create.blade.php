@@ -51,13 +51,15 @@
                             <input type="text" name="product_name" value="{{ old('product_name') }}" placeholder="Jenis produk" class="block w-full px-4 py-3 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all">
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">PIC Sub Bidang (Wilayah)</label>
-                            <input type="text" name="pic_sub_bidang" value="{{ old('pic_sub_bidang') }}" list="picSubBidangList" placeholder="Pilih atau ketik wilayah" class="block w-full px-4 py-3 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all">
-                            <datalist id="picSubBidangList">
-                                @foreach($picSubBidangs as $psb)
-                                <option value="{{ $psb }}">
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Wilayah (Region)</label>
+                            <select name="region_id" class="block w-full px-4 py-3 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                                <option value="">— Pilih Wilayah —</option>
+                                @foreach($regions as $region)
+                                    <option value="{{ $region->id }}" {{ old('region_id') == $region->id ? 'selected' : '' }}>
+                                        {{ $region->name }}
+                                    </option>
                                 @endforeach
-                            </datalist>
+                            </select>
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Alamat Lengkap</label>
@@ -111,7 +113,14 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
                             <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Nama PTL</label>
-                            <input type="text" name="ptl_name" value="{{ old('ptl_name') }}" placeholder="Masukkan nama PTL" class="block w-full px-4 py-3 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all">
+                            <select name="ptl_id" class="block w-full px-4 py-3 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                                <option value="">— Tanpa PTL / Pilih PTL —</option>
+                                @foreach($ptlUsers as $ptl)
+                                    <option value="{{ $ptl->id }}" {{ old('ptl_id') == $ptl->id ? 'selected' : '' }}>
+                                        {{ $ptl->name }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Status PA</label>

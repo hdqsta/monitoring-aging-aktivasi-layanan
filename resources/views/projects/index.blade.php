@@ -19,10 +19,6 @@
                     Import Data
                 </a>
                 @endif
-                <a href="{{ route('projects.create') }}" class="inline-flex items-center px-5 py-2.5 bg-blue-600 border border-transparent rounded-xl text-sm font-semibold text-white hover:bg-blue-700 shadow-sm shadow-blue-200 hover:shadow-blue-300 transition-all duration-200">
-                    <svg class="mr-2 -ml-0.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    Tambah Proyek
-                </a>
             </div>
         </div>
 
@@ -39,39 +35,46 @@
         @endif
 
         @if(session('warnings'))
-        <div class="mb-6 p-5 bg-amber-50 border-l-4 border-amber-500 text-amber-900 rounded-r-xl shadow-sm space-y-3">
-            <div class="flex items-center gap-2 font-black text-amber-800 text-sm">
-                <svg class="h-5 w-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                Peringatan Laporan Impor (Beberapa Baris Dilewati / Disesuaikan):
+        <div x-data="{ open: false }" class="mb-6 p-5 bg-amber-50 border-l-4 border-amber-500 text-amber-900 rounded-r-xl shadow-sm space-y-3">
+            <button @click="open = !open" class="w-full flex items-center justify-between font-black text-amber-800 text-sm focus:outline-none select-none">
+                <div class="flex items-center gap-2">
+                    <svg class="h-5 w-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <span>Peringatan Laporan Impor ({{ count(session('warnings')) }} Baris Dilewati / Disesuaikan):</span>
+                </div>
+                <svg class="h-5 w-5 text-amber-600 transform transition-transform duration-200" :class="{ 'rotate-180': open }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+            <div x-show="open" style="display: none;" class="mt-3 border-t border-amber-200/50 pt-3">
+                <ul class="list-disc pl-5 text-xs text-amber-700 space-y-1.5 font-medium">
+                    @foreach(session('warnings') as $warning)
+                        <li>{{ $warning }}</li>
+                    @endforeach
+                </ul>
             </div>
-            <ul class="list-disc pl-5 text-xs text-amber-700 space-y-1.5 font-medium">
-                @foreach(session('warnings') as $warning)
-                    <li>{{ $warning }}</li>
-                @endforeach
-            </ul>
         </div>
         @endif
 
         {{-- Advanced Filtering Section --}}
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 mb-6">
-            <form method="GET" id="filterForm" class="space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4 mb-6">
+            <form method="GET" id="filterForm" class="space-y-4">
                 <div class="flex flex-col lg:flex-row lg:items-end gap-4">
                     {{-- Search Bar --}}
                     <div class="flex-1 relative">
-                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Pencarian</label>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Pencarian</label>
                         <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                <svg class="h-5 w-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                             </div>
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari IDPA, customer, produk, PTL..." class="block w-full pl-11 pr-4 py-3 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari IDPA, customer, produk, PTL..." class="block w-full pl-10 pr-4 py-2 bg-slate-50 border-transparent rounded-xl text-xs font-semibold text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
                         </div>
                     </div>
 
                     {{-- Filter Dropdowns --}}
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 flex-[2]">
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 flex-[2.5]">
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Wilayah</label>
-                            <select name="wilayah" class="block w-full py-3 px-4 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Wilayah</label>
+                            <select name="wilayah" class="block w-full py-2 px-3 bg-slate-50 border-transparent rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
                                 <option value="">Semua Wilayah</option>
                                 @foreach($picSubBidangs as $pic)
                                 <option value="{{ $pic }}" {{ request('wilayah') == $pic ? 'selected' : '' }}>{{ $pic }}</option>
@@ -79,8 +82,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Status</label>
-                            <select name="status" class="block w-full py-3 px-4 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Status</label>
+                            <select name="status" class="block w-full py-2 px-3 bg-slate-50 border-transparent rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
                                 <option value="">Semua Status</option>
                                 <option value="On Progress" {{ request('status') == 'On Progress' ? 'selected' : '' }}>On Progress</option>
                                 <option value="Terkendala" {{ request('status') == 'Terkendala' ? 'selected' : '' }}>Terkendala</option>
@@ -88,8 +91,8 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Aging Level</label>
-                            <select name="aging_level" class="block w-full py-3 px-4 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Aging Level</label>
+                            <select name="aging_level" class="block w-full py-2 px-3 bg-slate-50 border-transparent rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
                                 <option value="">Semua Aging</option>
                                 <option value="On Track" {{ request('aging_level') == 'On Track' ? 'selected' : '' }}>On Track</option>
                                 <option value="Warning" {{ request('aging_level') == 'Warning' ? 'selected' : '' }}>Warning</option>
@@ -98,22 +101,29 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Kendala PA</label>
-                            <select name="pa_status" class="block w-full py-3 px-4 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Kendala PA</label>
+                            <select name="pa_status" class="block w-full py-2 px-3 bg-slate-50 border-transparent rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
                                 <option value="">Semua Kendala</option>
                                 @foreach($paConstraints as $constraint)
                                 <option value="{{ $constraint }}" {{ request('pa_status') == $constraint ? 'selected' : '' }}>{{ $constraint }}</option>
                                 @endforeach
                             </select>
                         </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Status RFS</label>
+                            <select name="rfs_status" class="block w-full py-2 px-3 bg-slate-50 border-transparent rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                                <option value="">Semua RFS</option>
+                                <option value="terlewat" {{ request('rfs_status') == 'terlewat' ? 'selected' : '' }}>RFS Terlewat</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <button type="submit" class="inline-flex items-center px-6 py-3 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-all">
+                        <button type="submit" class="inline-flex items-center px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-all h-[36px]">
                             Filter
                         </button>
-                        @if(request()->anyFilled(['search', 'wilayah', 'status', 'aging_level', 'pa_status']))
-                        <a href="{{ route('projects.index') }}" class="inline-flex items-center px-4 py-3 text-red-600 font-bold text-sm hover:bg-red-50 rounded-xl transition-all">
+                        @if(request()->anyFilled(['search', 'wilayah', 'status', 'aging_level', 'pa_status', 'rfs_status']))
+                        <a href="{{ route('projects.index') }}" class="inline-flex items-center px-4 py-2 text-red-600 font-bold text-xs hover:bg-red-50 rounded-xl transition-all h-[36px]">
                             Reset
                         </a>
                         @endif
@@ -188,6 +198,7 @@
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap">
                                 <span class="text-sm font-black text-blue-600 group-hover:underline">{{ $project->project_number }}</span>
+                                <div class="text-[10px] font-bold text-slate-400 mt-0.5" title="Tanggal Pembuatan Proyek (Created On)">Created: {{ $project->created_on?->format('d/m/y') ?? '-' }}</div>
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap">
                                 <div class="text-sm font-bold text-slate-700 max-w-[150px] truncate" title="{{ $project->product_name }}">{{ $project->product_name ?? '-' }}</div>
@@ -281,8 +292,42 @@
             </div>
             
             {{-- Pagination --}}
-            <div class="px-6 py-4 bg-white border-t border-slate-100">
-                {{ $projects->appends(request()->query())->links() }}
+            <div class="px-6 py-4 bg-white border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <span class="text-sm text-slate-500 font-medium">
+                        Showing
+                        <span class="font-bold text-slate-800">{{ $projects->firstItem() ?? 0 }}</span>
+                        to
+                        <span class="font-bold text-slate-800">{{ $projects->lastItem() ?? 0 }}</span>
+                        of
+                        <span class="font-bold text-slate-800">{{ $projects->total() }}</span>
+                        results
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold text-slate-400 uppercase tracking-widest whitespace-nowrap">Tampilkan</label>
+                        <form method="GET" action="{{ route('projects.index') }}" id="perPageForm" class="flex items-center gap-1.5">
+                            @foreach(request()->except(['page', 'per_page']) as $key => $value)
+                                <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                            @endforeach
+                            <input type="number"
+                                   name="per_page"
+                                   value="{{ request('per_page', 20) }}"
+                                   min="5"
+                                   max="500"
+                                   class="w-20 py-1.5 px-3 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-slate-700 text-center focus:ring-2 focus:ring-blue-500 focus:border-blue-400 focus:bg-white transition-all"
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('perPageForm').submit();}"
+                            >
+                            <button type="submit"
+                                    class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg transition-all">
+                                Tampilkan
+                            </button>
+                        </form>
+                        <span class="text-xs text-slate-400">baris</span>
+                    </div>
+                </div>
+                <div>
+                    {{ $projects->appends(request()->query())->links() }}
+                </div>
             </div>
         </div>
     </div>
@@ -326,7 +371,12 @@
                     <div id="detailModalFooter" class="hidden px-8 py-6 border-t border-slate-100 bg-slate-50 sm:px-10 rounded-bl-[32px]">
                         <div class="flex justify-end gap-3">
                             <button type="button" onclick="closeDetailModal()" class="px-6 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-50 transition-all">Tutup</button>
+                            @if(Auth::user()->isAdmin() || Auth::user()->role === 'Officer')
                             <a id="editProjectBtn" href="#" class="px-6 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 shadow-sm shadow-blue-100 transition-all">Edit Proyek</a>
+                            @endif
+                            @if(Auth::user()->role === 'PTL')
+                            <a id="updateProgressBtn" href="#" class="px-6 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 shadow-sm shadow-emerald-100 transition-all">Update Progress</a>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -404,7 +454,12 @@
             .then(html => {
                 content.innerHTML = html;
                 footer.classList.remove('hidden');
-                document.getElementById('editProjectBtn').href = `/projects/${projectId}/edit`;
+                
+                const editBtn = document.getElementById('editProjectBtn');
+                if (editBtn) editBtn.href = `/projects/${projectId}/edit`;
+                
+                const progressBtn = document.getElementById('updateProgressBtn');
+                if (progressBtn) progressBtn.href = `/projects/${projectId}/progress-form`;
                 
                 // Get project number from detail content if possible or via another data point
                 const projectNumElement = content.querySelector('[data-project-number]');

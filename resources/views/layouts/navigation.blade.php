@@ -6,8 +6,8 @@
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
                     <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
-                        <x-application-logo class="block h-9 w-auto fill-current text-blue-600" />
-                        <span class="font-bold text-slate-900 tracking-tight hidden lg:block">Monitoring <span class="text-blue-600 font-medium">Aging</span></span>
+                        <img src="{{ asset('images/logo/horizontal.png') }}" alt="SIMONA" class="hidden lg:block h-14 w-auto" width="194" height="56" />
+                        <img src="{{ asset('images/logo/icon.png') }}" alt="SIMONA" class="block lg:hidden h-9 w-auto" width="30" height="36" />
                     </a>
                 </div>
 
@@ -34,9 +34,9 @@
                         @endif
 
                         @if(Auth::user()->role === 'Admin')
-                        <x-nav-link :href="route('data-master.index')" :active="request()->routeIs('data-master.*')" class="gap-2">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></path></svg>
-                            {{ __('Data Master') }}
+                        <x-nav-link :href="route('project-cleanup.index')" :active="request()->routeIs('project-cleanup.*')" class="gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+                            {{ __('Pembersihan Proyek') }}
                         </x-nav-link>
                         <x-nav-link :href="route('region-mappings.index')" :active="request()->routeIs('region-mappings.*')" class="gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
@@ -44,7 +44,7 @@
                         </x-nav-link>
                         <x-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')" class="gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-                            {{ __('Pengguna (Admin)') }}
+                            {{ __('Pengguna') }}
                         </x-nav-link>
                         @endif
 
@@ -55,7 +55,7 @@
                         </x-nav-link>
                         <x-nav-link :href="route('executive.reports')" :active="request()->routeIs('executive.reports')" class="gap-2">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                            {{ __('Laporan Saya') }}
+                            {{ __('Laporan Manager') }}
                         </x-nav-link>
                         @endif
                     @endauth
@@ -63,9 +63,9 @@
             </div>
 
             <div class="hidden sm:flex sm:items-center sm:gap-3 sm:ms-6">
-                {{-- Notification Bell (Officer & PTL only) --}}
+                {{-- Notification Bell (PTL only) --}}
                 @auth
-                    @if(Auth::user()->role === 'Officer' || Auth::user()->role === 'PTL')
+                    @if(Auth::user()->role === 'PTL')
                     <div x-data="notificationDropdown()" x-init="fetchNotifications()" class="relative" id="notification-bell">
                         {{-- Bell Button --}}
                         <button @click="toggleDropdown()" class="relative p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 focus:outline-none transition duration-150 ease-in-out">
@@ -111,6 +111,25 @@
                                 </div>
                             </div>
 
+                            {{-- Tabs --}}
+                            <div class="flex border-b border-slate-100 bg-slate-50/50 text-xs font-bold text-slate-500">
+                                <button @click="activeTab = 'all'"
+                                        :class="activeTab === 'all' ? 'text-blue-600 border-b-2 border-blue-600 bg-white' : 'hover:bg-slate-100/50'"
+                                        class="flex-1 py-2 text-center transition-colors">
+                                    Semua
+                                </button>
+                                <button @click="activeTab = 'atasan'"
+                                        :class="activeTab === 'atasan' ? 'text-blue-600 border-b-2 border-blue-600 bg-white' : 'hover:bg-slate-100/50'"
+                                        class="flex-1 py-2 text-center transition-colors">
+                                    Dari Atasan
+                                </button>
+                                <button @click="activeTab = 'sistem'"
+                                        :class="activeTab === 'sistem' ? 'text-blue-600 border-b-2 border-blue-600 bg-white' : 'hover:bg-slate-100/50'"
+                                        class="flex-1 py-2 text-center transition-colors">
+                                    Otomatis Sistem
+                                </button>
+                            </div>
+
                             {{-- Notification List --}}
                             <div class="max-h-80 overflow-y-auto divide-y divide-slate-50">
                                 {{-- Loading --}}
@@ -122,7 +141,7 @@
                                 </div>
 
                                 {{-- Empty --}}
-                                <template x-if="!loading && notifications.length === 0">
+                                <template x-if="!loading && filteredNotifications.length === 0">
                                     <div class="flex flex-col items-center justify-center py-8 text-slate-400">
                                         <svg class="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
@@ -132,25 +151,32 @@
                                 </template>
 
                                 {{-- Items --}}
-                                <template x-for="notif in notifications" :key="notif.id">
+                                <template x-for="notif in filteredNotifications" :key="notif.id">
                                     <a :href="notif.data.project_id ? '{{ url('/projects') }}/' + notif.data.project_id : '#'"
                                        @click="markAsRead(notif)"
                                        class="block px-4 py-3 hover:bg-slate-50/80 transition-colors cursor-pointer"
                                        :class="{ 'bg-blue-50/40': !notif.read_at }">
                                         <div class="flex items-start gap-3">
-                                            {{-- Level icon --}}
+                                            {{-- Icon --}}
                                             <div class="shrink-0 mt-0.5">
-                                                <template x-if="notif.data.level === 'Warning'">
+                                                <template x-if="notif.category === 'Atasan'">
+                                                    <div class="w-8 h-8 rounded-lg bg-red-100 flex items-center justify-center">
+                                                        <svg class="w-4.5 h-4.5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                                        </svg>
+                                                    </div>
+                                                </template>
+                                                <template x-if="notif.category === 'Sistem' && notif.data.level === 'Warning'">
                                                     <div class="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center">
                                                         <svg class="w-4 h-4 text-amber-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
                                                     </div>
                                                 </template>
-                                                <template x-if="notif.data.level === 'Critical'">
+                                                <template x-if="notif.category === 'Sistem' && notif.data.level === 'Critical'">
                                                     <div class="w-8 h-8 rounded-lg bg-red-100 flex items-center justify-center">
                                                         <svg class="w-4 h-4 text-red-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
                                                     </div>
                                                 </template>
-                                                <template x-if="notif.data.level === 'Overdue'">
+                                                <template x-if="notif.category === 'Sistem' && notif.data.level === 'Overdue'">
                                                     <div class="w-8 h-8 rounded-lg bg-rose-100 flex items-center justify-center">
                                                         <svg class="w-4 h-4 text-rose-700" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
                                                     </div>
@@ -160,20 +186,35 @@
                                             {{-- Content --}}
                                             <div class="flex-1 min-w-0">
                                                 <div class="flex items-center gap-2 mb-0.5">
-                                                    <span class="text-xs font-semibold px-1.5 py-0.5 rounded-md"
-                                                          :class="{
-                                                              'bg-amber-100 text-amber-700': notif.data.level === 'Warning',
-                                                              'bg-red-100 text-red-700': notif.data.level === 'Critical',
-                                                              'bg-rose-100 text-rose-800': notif.data.level === 'Overdue'
-                                                          }"
-                                                          x-text="notif.data.level"></span>
+                                                    <template x-if="notif.category === 'Atasan'">
+                                                        <span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-red-600 text-white uppercase tracking-wider">ATASAN</span>
+                                                    </template>
+                                                    <template x-if="notif.category === 'Sistem'">
+                                                        <span class="text-[9px] font-black px-1.5 py-0.5 rounded-md"
+                                                              :class="{
+                                                                  'bg-amber-100 text-amber-700': notif.data.level === 'Warning',
+                                                                  'bg-red-100 text-red-700': notif.data.level === 'Critical',
+                                                                  'bg-rose-100 text-rose-800': notif.data.level === 'Overdue'
+                                                              }"
+                                                              x-text="notif.data.level || 'SISTEM'"></span>
+                                                    </template>
                                                     <span x-show="!notif.read_at" class="w-2 h-2 bg-blue-500 rounded-full"></span>
                                                 </div>
-                                                <p class="text-sm text-slate-700 truncate" x-text="notif.data.message"></p>
+                                                <p class="text-xs text-slate-700 font-medium leading-relaxed" x-text="notif.data.message"></p>
                                                 <div class="flex items-center gap-2 mt-1">
-                                                    <span class="text-xs text-slate-400" x-text="notif.created_at"></span>
-                                                    <span class="text-xs text-slate-300">•</span>
-                                                    <span class="text-xs text-slate-400" x-text="notif.data.aging_days + ' hari'"></span>
+                                                    <span class="text-[10px] text-slate-400" x-text="notif.created_at"></span>
+                                                    <template x-if="notif.category === 'Sistem' && notif.data.aging_days">
+                                                        <div class="flex items-center gap-1.5">
+                                                            <span class="text-[10px] text-slate-300">•</span>
+                                                            <span class="text-[10px] text-slate-400" x-text="notif.data.aging_days + ' hari'"></span>
+                                                        </div>
+                                                    </template>
+                                                    <template x-if="notif.category === 'Atasan' && notif.data.sender_name">
+                                                        <div class="flex items-center gap-1.5">
+                                                            <span class="text-[10px] text-slate-300">•</span>
+                                                            <span class="text-[10px] text-slate-500 font-bold" x-text="'Dari: ' + notif.data.sender_name"></span>
+                                                        </div>
+                                                    </template>
                                                 </div>
                                             </div>
                                         </div>
@@ -232,7 +273,7 @@
             <div class="-me-2 flex items-center sm:hidden">
                 {{-- Mobile notification bell --}}
                 @auth
-                    @if(Auth::user()->role === 'Officer' || Auth::user()->role === 'PTL')
+                    @if(Auth::user()->role === 'PTL')
                     <div x-data="notificationDropdown()" x-init="fetchNotifications()" class="relative mr-1" id="notification-bell-mobile">
                         <button @click="toggleDropdown()" class="relative p-2 rounded-xl text-slate-500 hover:text-blue-600 hover:bg-blue-50 focus:outline-none transition duration-150 ease-in-out">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -264,6 +305,25 @@
                                     Tandai semua dibaca
                                 </button>
                             </div>
+                            {{-- Tabs --}}
+                            <div class="flex border-b border-slate-100 bg-slate-50/50 text-[10px] font-bold text-slate-500">
+                                <button @click="activeTab = 'all'"
+                                        :class="activeTab === 'all' ? 'text-blue-600 border-b-2 border-blue-600 bg-white' : 'hover:bg-slate-100/50'"
+                                        class="flex-1 py-1.5 text-center transition-colors">
+                                    Semua
+                                </button>
+                                <button @click="activeTab = 'atasan'"
+                                        :class="activeTab === 'atasan' ? 'text-blue-600 border-b-2 border-blue-600 bg-white' : 'hover:bg-slate-100/50'"
+                                        class="flex-1 py-1.5 text-center transition-colors">
+                                    Atasan
+                                </button>
+                                <button @click="activeTab = 'sistem'"
+                                        :class="activeTab === 'sistem' ? 'text-blue-600 border-b-2 border-blue-600 bg-white' : 'hover:bg-slate-100/50'"
+                                        class="flex-1 py-1.5 text-center transition-colors">
+                                    Sistem
+                                </button>
+                            </div>
+
                             <div class="max-h-64 overflow-y-auto divide-y divide-slate-50">
                                 <div x-show="loading" class="flex items-center justify-center py-8">
                                     <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -271,7 +331,7 @@
                                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                     </svg>
                                 </div>
-                                <template x-if="!loading && notifications.length === 0">
+                                <template x-if="!loading && filteredNotifications.length === 0">
                                     <div class="flex flex-col items-center justify-center py-8 text-slate-400">
                                         <svg class="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
@@ -279,24 +339,32 @@
                                         <span class="text-sm">Tidak ada notifikasi</span>
                                     </div>
                                 </template>
-                                <template x-for="notif in notifications" :key="notif.id">
+                                <template x-for="notif in filteredNotifications" :key="notif.id">
                                     <a :href="notif.data.project_id ? '{{ url('/projects') }}/' + notif.data.project_id : '#'"
                                        @click="markAsRead(notif)"
                                        class="block px-4 py-3 hover:bg-slate-50/80 transition-colors cursor-pointer"
                                        :class="{ 'bg-blue-50/40': !notif.read_at }">
                                         <div class="flex items-start gap-3">
+                                            {{-- Icon --}}
                                             <div class="shrink-0 mt-0.5">
-                                                <template x-if="notif.data.level === 'Warning'">
+                                                <template x-if="notif.category === 'Atasan'">
+                                                    <div class="w-7 h-7 rounded-md bg-red-100 flex items-center justify-center">
+                                                        <svg class="w-3.5 h-3.5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                                        </svg>
+                                                    </div>
+                                                </template>
+                                                <template x-if="notif.category === 'Sistem' && notif.data.level === 'Warning'">
                                                     <div class="w-7 h-7 rounded-md bg-amber-100 flex items-center justify-center">
                                                         <svg class="w-3.5 h-3.5 text-amber-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
                                                     </div>
                                                 </template>
-                                                <template x-if="notif.data.level === 'Critical'">
+                                                <template x-if="notif.category === 'Sistem' && notif.data.level === 'Critical'">
                                                     <div class="w-7 h-7 rounded-md bg-red-100 flex items-center justify-center">
                                                         <svg class="w-3.5 h-3.5 text-red-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
                                                     </div>
                                                 </template>
-                                                <template x-if="notif.data.level === 'Overdue'">
+                                                <template x-if="notif.category === 'Sistem' && notif.data.level === 'Overdue'">
                                                     <div class="w-7 h-7 rounded-md bg-rose-100 flex items-center justify-center">
                                                         <svg class="w-3.5 h-3.5 text-rose-700" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path></svg>
                                                     </div>
@@ -304,17 +372,22 @@
                                             </div>
                                             <div class="flex-1 min-w-0">
                                                 <div class="flex items-center gap-2 mb-0.5">
-                                                    <span class="text-xs font-semibold px-1.5 py-0.5 rounded-md"
-                                                          :class="{
-                                                              'bg-amber-100 text-amber-700': notif.data.level === 'Warning',
-                                                              'bg-red-100 text-red-700': notif.data.level === 'Critical',
-                                                              'bg-rose-100 text-rose-800': notif.data.level === 'Overdue'
-                                                          }"
-                                                          x-text="notif.data.level"></span>
+                                                    <template x-if="notif.category === 'Atasan'">
+                                                        <span class="text-[8px] font-black px-1.5 py-0.5 rounded bg-red-600 text-white uppercase tracking-wider">ATASAN</span>
+                                                    </template>
+                                                    <template x-if="notif.category === 'Sistem'">
+                                                        <span class="text-[8px] font-black px-1.5 py-0.5 rounded-md"
+                                                              :class="{
+                                                                  'bg-amber-100 text-amber-700': notif.data.level === 'Warning',
+                                                                  'bg-red-100 text-red-700': notif.data.level === 'Critical',
+                                                                  'bg-rose-100 text-rose-800': notif.data.level === 'Overdue'
+                                                              }"
+                                                              x-text="notif.data.level || 'SISTEM'"></span>
+                                                    </template>
                                                     <span x-show="!notif.read_at" class="w-2 h-2 bg-blue-500 rounded-full"></span>
                                                 </div>
-                                                <p class="text-sm text-slate-700 truncate" x-text="notif.data.message"></p>
-                                                <span class="text-xs text-slate-400" x-text="notif.created_at"></span>
+                                                <p class="text-xs text-slate-700 truncate" x-text="notif.data.message"></p>
+                                                <span class="text-[10px] text-slate-400" x-text="notif.created_at"></span>
                                             </div>
                                         </div>
                                     </a>
@@ -358,9 +431,9 @@
                 @endif
 
                 @if(Auth::user()->role === 'Admin')
-                <x-nav-link :href="route('data-master.index')" :active="request()->routeIs('data-master.*')" class="flex items-center gap-3">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></path></svg>
-                    {{ __('Data Master') }}
+                <x-nav-link :href="route('project-cleanup.index')" :active="request()->routeIs('project-cleanup.*')" class="flex items-center gap-3">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+                    {{ __('Pembersihan Proyek') }}
                     </x-nav-link>
                 <x-responsive-nav-link :href="route('region-mappings.index')" :active="request()->routeIs('region-mappings.*')" class="flex items-center gap-3">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
@@ -411,7 +484,7 @@
 
 {{-- Alpine.js Notification Component --}}
 @auth
-@if(Auth::user()->role === 'Officer' || Auth::user()->role === 'PTL')
+@if(Auth::user()->role === 'PTL')
 <script>
 function notificationDropdown() {
     return {
@@ -419,12 +492,23 @@ function notificationDropdown() {
         notifications: [],
         unreadCount: 0,
         loading: false,
+        activeTab: 'all',
 
         toggleDropdown() {
             this.showDropdown = !this.showDropdown;
             if (this.showDropdown) {
                 this.fetchNotifications();
             }
+        },
+
+        get filteredNotifications() {
+            if (this.activeTab === 'atasan') {
+                return this.notifications.filter(n => n.category === 'Atasan');
+            }
+            if (this.activeTab === 'sistem') {
+                return this.notifications.filter(n => n.category === 'Sistem');
+            }
+            return this.notifications;
         },
 
         async fetchNotifications() {

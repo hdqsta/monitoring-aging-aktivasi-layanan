@@ -4,8 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ csrf_token() }}">
-<title>Login — Sistem Monitoring Proyek Aktivasi</title>
+<title>SIMONA | Sistem Monitoring dan Aging</title>
+<link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 <style>
@@ -80,31 +82,15 @@
   }
 
   .logo-wrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
+    display: block;
+    text-align: center;
     margin-bottom: 24px;
   }
 
-  .logo-icon {
-    width: 40px;
-    height: 40px;
-  }
-
-  .logo-text strong {
-    display: block;
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    color: var(--navy);
-    text-transform: uppercase;
-  }
-
-  .logo-text span {
-    font-size: 10px;
-    letter-spacing: 0.1em;
-    color: var(--text-muted);
-    text-transform: uppercase;
+  .logo-wrap img {
+    height: 48px;
+    width: auto;
+    display: inline-block;
   }
 
   .card-title {
@@ -363,157 +349,35 @@
 </style>
 </head>
 <body>
-<img src="{{ asset('images/login-bg.jpg') }}" alt="Background" class="bg-image" />
+<img src="{{ asset('images/login-bg.webp') }}" alt="Background" class="bg-image" width="1200" height="791" />
 <div class="bg-overlay"></div>
 
 <div class="container">
   <div class="card">
-
-    <div class="card-header">
-      <div class="logo-wrap">
-        <svg class="logo-icon" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect width="40" height="40" rx="10" fill="#0D1B2A"/>
-          <path d="M8 28V16l7-5 7 5v4l4-2.5V28" stroke="white" stroke-width="1.5" stroke-linejoin="round"/>
-          <path d="M15 28v-6h4v6" stroke="white" stroke-width="1.5"/>
-          <circle cx="27" cy="14" r="3.5" stroke="#1A73C8" stroke-width="1.5"/>
-          <path d="M27 19v3M25 22h4" stroke="#1A73C8" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-        <div class="logo-text">
-          <strong>PLN ICON+</strong>
-          <span>SBU Regional Sumbagsel</span>
-        </div>
-      </div>
-      <h1 class="card-title">Sign In</h1>
-      <p class="card-sub">Portal Monitoring Aging Aktivasi Layanan</p>
+    <div class="logo-wrap">
+      <img src="{{ asset('images/logo/logo_full.png') }}" alt="SIMONA — Sistem Monitoring dan Aging" width="175" height="54" />
     </div>
 
-    <!-- Session Status -->
-    <x-auth-session-status class="session-status" :status="session('status')" />
-
-    <form method="POST" action="{{ route('login') }}">
-      @csrf
-
-      <!-- Email -->
-      <div class="form-group">
-        <label for="email" class="form-label">Email</label>
-        <div class="input-wrap">
-          <input
-            id="email"
-            type="email"
-            name="email"
-            value="{{ old('email') }}"
-            required
-            autofocus
-            autocomplete="username"
-            placeholder="name@pln.co.id"
-            class="@error('email') error @enderror"
-          />
-          <span class="input-icon">
-            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm-4-2a2 2 0 100 4 2 2 0 000-4z"/>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
-            </svg>
-          </span>
-        </div>
-        @error('email')
-          <div class="input-error">
-            <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-            {{ $message }}
-          </div>
-        @enderror
-      </div>
-
-      <!-- Password -->
-      <div class="form-group">
-        <label for="password" class="form-label">Password</label>
-        <div class="input-wrap @error('password') error @enderror">
-          <input
-            id="password"
-            type="password"
-            name="password"
-            required
-            autocomplete="current-password"
-            placeholder="••••••••"
-          />
-          <span class="input-icon">
-            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-            </svg>
-          </span>
-          <button type="button" class="pw-toggle" onclick="togglePassword()">
-            <svg id="eye-on" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-            </svg>
-            <svg id="eye-off" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="hidden">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
-            </svg>
-          </button>
-        </div>
-        @error('password')
-          <div class="input-error">
-            <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
-            {{ $message }}
-          </div>
-        @enderror
-      </div>
-
-      <!-- Remember & Forgot -->
-      <div class="form-options">
-        <label class="remember-check">
-          <input type="checkbox" name="remember" id="remember_me">
-          <span>Ingat saya</span>
-        </label>
-        @if (Route::has('password.request'))
-          <a href="{{ route('password.request') }}" class="forgot-link">Lupa password?</a>
-        @endif
-      </div>
-
-      <!-- Submit -->
-      <button type="submit" class="btn-signin">Sign In</button>
-    </form>
-
-    <div class="divider"><span>Info Akun</span></div>
-
-    <div class="demo-box">
-      <div class="demo-title">Akun Demo</div>
-      <div class="demo-grid">
-        <div class="demo-item">
-          <div class="demo-role">Admin</div>
-          <div class="demo-email">admin@pln.co.id</div>
-        </div>
-        <div class="demo-item">
-          <div class="demo-role">Staff</div>
-          <div class="demo-email">staff@pln.co.id</div>
-        </div>
-        <div class="demo-item">
-          <div class="demo-role">GM</div>
-          <div class="demo-email">gm@pln.co.id</div>
-        </div>
-      </div>
-      <div class="demo-pw">Password: <code>password</code></div>
-    </div>
-
-    <p class="help-note">
-      Hubungi <a href="mailto:it-support@iconplus.co.id">it-support@iconplus.co.id</a> untuk akun &amp; KPNODE
-    </p>
+    {{ $slot }}
 
   </div>
 </div>
 
 <script>
-function togglePassword() {
-  const pw = document.getElementById('password');
-  const eyeOn = document.getElementById('eye-on');
-  const eyeOff = document.getElementById('eye-off');
-  if (pw.type === 'password') {
-    pw.type = 'text';
-    eyeOn.classList.add('hidden');
-    eyeOff.classList.remove('hidden');
-  } else {
-    pw.type = 'password';
-    eyeOn.classList.remove('hidden');
-    eyeOff.classList.add('hidden');
+function togglePassword(inputId = 'password', eyeOnId = 'eye-on', eyeOffId = 'eye-off') {
+  const pw = document.getElementById(inputId);
+  const eyeOn = document.getElementById(eyeOnId);
+  const eyeOff = document.getElementById(eyeOffId);
+  if (pw && eyeOn && eyeOff) {
+    if (pw.type === 'password') {
+      pw.type = 'text';
+      eyeOn.classList.add('hidden');
+      eyeOff.classList.remove('hidden');
+    } else {
+      pw.type = 'password';
+      eyeOn.classList.remove('hidden');
+      eyeOff.classList.add('hidden');
+    }
   }
 }
 </script>

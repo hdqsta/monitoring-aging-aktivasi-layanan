@@ -7,7 +7,7 @@ use App\Http\Controllers\NoteWeeklyController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
-use App\Http\Controllers\RegionController;
+use App\Http\Controllers\ProjectCleanupController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
@@ -19,9 +19,10 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     // Dashboard — accessible by all authenticated roles
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/projects/{project}/detail', [ProjectController::class, 'detail'])->name('projects.detail');
 
     // === Routes for Admin, Officer, and PTL (project access) ===
     Route::middleware(['role:Admin,Officer,PTL'])->group(function () {
@@ -34,7 +35,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         });
 
         Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
-        Route::get('/projects/{project}/detail', [ProjectController::class, 'detail'])->name('projects.detail');
 
         // Resource route untuk proyek (kecuali index dan show karena sudah ada di atas)
         Route::resource('projects', ProjectController::class)->except(['index', 'show']);
@@ -67,11 +67,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // === Routes for Admin only (full CRUD) ===
     Route::middleware(['role:Admin'])->group(function () {
-        // allow bulk actions (update) for region (data-master) — used by modal "Hapus Terpilih"
-        Route::put('/data-master/{picSubBidang}', [RegionController::class, 'update'])->name('data-master.update');
-        Route::resource('data-master', RegionController::class)->except(['store', 'edit', 'create', 'show', 'update']);
-        Route::post('/projects/reset-all', [ProjectController::class, 'resetAllAgingLevels'])->name('projects.reset-all');
-        Route::get('/data-master/{picSubBidang}/projects', [RegionController::class, 'getProjects'])->name('data-master.projects');
+        // allow bulk actions (update) for project cleanup — used by modal "Hapus Terpilih"
+        Route::put('/project-cleanup/{picSubBidang}', [ProjectCleanupController::class, 'update'])->name('project-cleanup.update');
+        Route::resource('project-cleanup', ProjectCleanupController::class)->except(['store', 'edit', 'create', 'show', 'update']);
+        Route::get('/project-cleanup/{picSubBidang}/projects', [ProjectCleanupController::class, 'getProjects'])->name('project-cleanup.projects');
         Route::resource('users', UserController::class);
 
         // Region Mapping (Kamus Pemetaan)
@@ -85,8 +84,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware(['role:Manager'])->group(function () {
         Route::get('/executive/projects', [ProjectController::class, 'index'])->name('executive.projects.index');
         Route::get('/executive/projects/{project}', [ProjectController::class, 'show'])->name('executive.projects.show');
-        Route::get('/executive/projects/{project}/detail', [ProjectController::class, 'detail'])->name('executive.projects.detail');
         Route::get('/executive/projects/{project}/notes', [NoteWeeklyController::class, 'index'])->name('executive.projects.notes.index');
+
+        // Escalation routes
+        Route::post('/notifications/escalate-ptl/{ptlId}', [NotificationController::class, 'escalateAllPtl'])->name('notifications.escalate-ptl');
+        Route::post('/projects/{project}/escalate-notification', [NotificationController::class, 'escalateProject'])->name('projects.escalate-notification');
 
         // PDF Export (DFD 8.0)
         Route::get('/executive/export-pdf', [ReportController::class, 'exportManagerPdf'])->name('executive.export-pdf');

@@ -34,6 +34,7 @@ class Project extends Model
         'created_by',
         'updated_by',
         'completion_date',
+        'installation_status',
     ];
 
     protected $casts = [
@@ -50,7 +51,9 @@ class Project extends Model
             'aging_level',
             'overdue_days',
             'days_to_target',
-            'sla_status'
+            'sla_status',
+            'ptl_name',
+            'pic_sub_bidang',
         ];
 
     /**
@@ -150,7 +153,7 @@ class Project extends Model
         $currentDate = now()->timezone('Asia/Jakarta')->toDateString();
         $query->addSelect([
             '*',
-            \Illuminate\Support\Facades\DB::raw("DATEDIFF('{$currentDate}', created_on) as aging_days")
+            \Illuminate\Support\Facades\DB::raw("DATEDIFF('{$currentDate}', DATE(created_on)) as aging_days")
         ]);
     }
 
@@ -167,10 +170,10 @@ public function getAgingDaysAttribute(): int
         return 0;
     }
 
-    $createdOn = \Carbon\Carbon::parse($this->created_on)->startOfDay();
-    $today = \Carbon\Carbon::today()->startOfDay();
+    $createdDate = \Carbon\Carbon::parse($this->created_on)->format('Y-m-d');
+    $todayDate = now()->timezone('Asia/Jakarta')->format('Y-m-d');
 
-    return $createdOn->diffInDays($today);
+    return (int) \Carbon\Carbon::parse($createdDate)->diffInDays(\Carbon\Carbon::parse($todayDate));
 }
 
 /**
@@ -183,14 +186,17 @@ public function getOverdueDaysAttribute(): int
         return 0;
     }
 
-    $targetDate = \Carbon\Carbon::parse($this->target_activation)->startOfDay();
-    $today = \Carbon\Carbon::today()->startOfDay();
+    $targetDateStr = \Carbon\Carbon::parse($this->target_activation)->format('Y-m-d');
+    $todayDateStr = now()->timezone('Asia/Jakarta')->format('Y-m-d');
 
-    if ($today->lte($targetDate)) {
+    $targetDate = \Carbon\Carbon::parse($targetDateStr);
+    $todayDate = \Carbon\Carbon::parse($todayDateStr);
+
+    if ($todayDate->lte($targetDate)) {
         return 0;
     }
 
-    return $targetDate->diffInDays($today);
+    return (int) $targetDate->diffInDays($todayDate);
 }
 
 /**
@@ -202,10 +208,10 @@ public function getDaysToTargetAttribute(): int
         return 0;
     }
 
-    $targetDate = \Carbon\Carbon::parse($this->target_activation)->startOfDay();
-    $today = \Carbon\Carbon::today()->startOfDay();
+    $targetDateStr = \Carbon\Carbon::parse($this->target_activation)->format('Y-m-d');
+    $todayDateStr = now()->timezone('Asia/Jakarta')->format('Y-m-d');
 
-    return $targetDate->diffInDays($today, false) * -1;
+    return (int) (\Carbon\Carbon::parse($targetDateStr)->diffInDays(\Carbon\Carbon::parse($todayDateStr), false) * -1);
 }
 
 /**
@@ -244,20 +250,67 @@ public function getSlaStatusAttribute(): string
     return $this->aging_level;
 }
 
+/**
+ * Accessor for ptl_name (relational)
+ */
+public function getPtlNameAttribute(): ?string
+{
+    return $this->ptl?->name;
+}
+
+/**
+ * Accessor for pic_sub_bidang (relational)
+ */
+public function getPicSubBidangAttribute(): ?string
+{
+    return $this->region?->name;
+}
+
+    // =========================================================================
+    // ELOQUENT EVENT HOOKS (TRIGGERS & AUTOMATION)
+    // Penjelasan Lengkap: cheatsheet_sidang.md -> Section 10 (Auto-Dismiss) & Section 3
+    // =========================================================================
     public static function boot(): void
     {
         parent::boot();
 
+        // CTRL + / : Event 'saving' dipicu tepat sebelum data ditulis ke database (Insert/Update)
         static::saving(function (Project $project) {
-            // Status transition: → Selesai
+            // CTRL + / : Transisi Status -> Selesai. Set tanggal penyelesaian secara otomatis.
             if ($project->isDirty('status') && $project->status === 'Selesai') {
                 $project->completion_date = now()->toDateString();
                 return;
             }
 
-            // Status transition: FROM Selesai
+            // CTRL + / : Transisi Status -> Dari Selesai diubah kembali. Hapus tanggal penyelesaian.
             if ($project->isDirty('status') && $project->getOriginal('status') === 'Selesai') {
                 $project->completion_date = null;
+            }
+        });
+
+        // CTRL + / : Event 'saved' dipicu setelah data berhasil disimpan ke database
+        static::saved(function (Project $project) {
+            // AUTO-DISMISS NOTIFIKASI:
+            // Menghapus seluruh data alert warning/eskalasi yang terkait dengan proyek ini sesaat setelah data diperbarui.
+            try {
+                \Illuminate\Support\Facades\DB::table('notifications')
+                    ->where(function ($query) use ($project) {
+                        $query->whereJsonContains('data->project_id', $project->id)
+                              ->orWhereJsonContains('data->project_id', (string) $project->id)
+                              ->orWhere('data', 'like', '%"project_id":' . $project->id . '%')
+                              ->orWhere('data', 'like', '%"project_id":"' . $project->id . '"%');
+                    })
+                    ->delete();
+            } catch (\Exception $e) {
+                // CTRL + / : Fallback jika database tidak mendukung JSON contains (SQLite/Engine compatibility)
+                try {
+                    \Illuminate\Support\Facades\DB::table('notifications')
+                        ->where('data', 'like', '%"project_id":' . $project->id . '%')
+                        ->orWhere('data', 'like', '%"project_id":"' . $project->id . '"%')
+                        ->delete();
+                } catch (\Exception $ex) {
+                    // Fail-safe
+                }
             }
         });
     }

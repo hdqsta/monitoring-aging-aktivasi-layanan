@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use App\Models\NoteWeekly;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\RegionMapping;
@@ -31,6 +32,7 @@ class ProjectsImport implements ToModel, WithHeadingRow
         'kendala_pa',
         'aging',
         'target_rfs',
+        'note_weekly_kendala',
         'note_weekly_progress',
         'statusinstalasikorporat',
         'kendalaglobal',
@@ -50,20 +52,32 @@ class ProjectsImport implements ToModel, WithHeadingRow
         return $this->errors;
     }
 
+    // =========================================================================
+    // INGESTION & DATA TRANSFORMATION LAYER (ANTI-CORRUPTION LAYER)
+    // Penjelasan Lengkap: cheatsheet_sidang.md -> Section 1 & Section 2
+    // =========================================================================
     public function model(array $row)
     {
-        // Normalize row keys: lowercase, trim whitespace
+        // NORMALISASI KUNCI / HEADERS EXCEL:
+        // CTRL + / : Melakukan penyeragaman format header kolom Excel (menghapus spasi, underscore, lower-case)
+        // agar kolom seperti "ID PA", "id_pa", atau "Id Pa" terdeteksi sebagai key yang sama di array.
         $normalizedRow = [];
         foreach ($row as $key => $value) {
             if (is_string($key)) {
-                $normalizedRow[strtolower(trim($key))] = is_string($value) ? trim($value) : $value;
+                $lowerKey = strtolower(trim($key));
+                $val = is_string($value) ? trim($value) : $value;
+                $normalizedRow[$lowerKey] = $val;
+                
+                $strippedKey = str_replace(['_', ' '], '', $lowerKey);
+                $normalizedRow[$strippedKey] = $val;
             } else {
                 $normalizedRow[$key] = $value;
             }
         }
         $row = $normalizedRow;
 
-        // 1. Identifier Field Strategy: Reject row if exceeds limit (DO NOT truncate project_number)
+        // PROTEKSI VALIDASI PANJANG KARAKTER (SCHEMA ENFORCEMENT):
+        // CTRL + / : IDPA wajib presisi (ID unik proyek) dan tidak boleh di-truncate. Jika > 50 karakter, SKIP baris data.
         $idpaRaw = isset($row['idpa']) && !empty($row['idpa']) && $row['idpa'] !== '----' ? trim($row['idpa']) : null;
         if ($idpaRaw && strlen($idpaRaw) > 50) {
             $this->errors[] = "Baris dilewati: IDPA '{$idpaRaw}' melebihi batas 50 karakter (Integritas Pengenal Wajib Terjaga).";
@@ -72,7 +86,7 @@ class ProjectsImport implements ToModel, WithHeadingRow
         }
         $projectNumber = $idpaRaw;
 
-        // 2. Region identifier validation: Reject row if region code mapping input is too long
+        // CTRL + / : PIC Sub Bidang dibatasi maksimal 150 karakter. Jika lebih, SKIP baris data demi keamanan buffer.
         $picSubBidangRaw = $row['picsubbidang'] ?? null;
         if (!empty($picSubBidangRaw)) {
             if (strlen(trim($picSubBidangRaw)) > 150) {
@@ -107,7 +121,18 @@ class ProjectsImport implements ToModel, WithHeadingRow
 
         $address = $row['alamat'] ?? null;
         $createdDate = $this->parseDate($row['createddate'] ?? null);
-        $createdOn = $this->parseDateTime($row['createdon'] ?? null);
+        
+        // Ekstrak tahun pembuatan proyek secara dinamis untuk mengawal tahun RFS target
+        $createdYear = null;
+        if ($createdDate) {
+            try {
+                $createdYear = \Carbon\Carbon::parse($createdDate)->year;
+            } catch (\Exception $e) {
+                // ignore
+            }
+        }
+
+        $createdOn = $this->parseDateTime($row['createdon'] ?? null, $createdYear);
 
         $mutationType = $row['jenismutasi'] ?? null;
         if ($mutationType) {
@@ -119,7 +144,7 @@ class ProjectsImport implements ToModel, WithHeadingRow
             }
         }
 
-        $targetActivation = $this->parseDate($row['targetaktivasi'] ?? null);
+        $targetActivation = $this->parseDate($row['targetaktivasi'] ?? null, $createdYear);
 
         $paStatus = $row['statuspa'] ?? null;
         if ($paStatus) {
@@ -153,13 +178,14 @@ class ProjectsImport implements ToModel, WithHeadingRow
             }
         }
         $paConstraint = $row['kendala_pa'] ?? null;
-        $targetRfs = $this->parseDate($row['target_rfs'] ?? null);
-        $noteWeeklyProgress = $row['note_weekly_progress'] ?? null;
+        $targetRfs = $this->parseDate($row['target_rfs'] ?? null, $createdYear);
+        $noteWeeklyKendala  = !empty($row['note_weekly_kendala'])  && $row['note_weekly_kendala']  !== '-' ? trim($row['note_weekly_kendala'])  : null;
+        $noteWeeklyProgress = !empty($row['note_weekly_progress']) && $row['note_weekly_progress'] !== '-' ? trim($row['note_weekly_progress']) : null;
         
         // New columns for status logic
         $installationStatus = $row['statusinstalasikorporat'] ?? null;
         $globalConstraint = $row['kendalaglobal'] ?? null;
-        $provisioningDate = $this->parseDate($row['tanggalprovisioning'] ?? null);
+        $provisioningDate = $this->parseDate($row['tanggalprovisioning'] ?? null, $createdYear);
 
         // Skip rows without IDPA or customer name
         if (!$projectNumber && !$customerName) {
@@ -219,7 +245,11 @@ class ProjectsImport implements ToModel, WithHeadingRow
             return null; // SKIP ROW
         }
 
-        // 2. Resolve PTL via Exact Match or Auto-Create (Pure SQL Sanitization)
+        // RESOLVE PTL & AUTO-PROVISIONING USER ACCOUNT:
+        // CTRL + / : Mencari user PTL dengan kecocokan nama (case-insensitive & trim).
+        // Jika nama PTL di Excel belum terdaftar, sistem akan otomatis membuatkan akun PTL baru
+        // dengan password default (enkripsi Hash nama PTL) dan region_id sesuai baris data tersebut.
+        // Penjelasan Lengkap: cheatsheet_sidang.md -> Section 8 (Auto-Provisioning PTL)
         $ptlId = null;
         if (!empty($ptlNameRaw)) {
             $user = User::whereRaw('LOWER(TRIM(name)) = LOWER(TRIM(?))', [$ptlNameRaw])->first();
@@ -237,6 +267,43 @@ class ProjectsImport implements ToModel, WithHeadingRow
             $ptlId = $user->id;
         }
 
+        // VALIDASI INTEGRITAS KOMBINASI STATUS (STATUS STATE MACHINE VALIDATION):
+        // CTRL + / : Memvalidasi kesesuaian antara Status PA dan Status Instalasi Korporat.
+        // Aturan: 
+        // - Jika Status PA = AKTIVASI, Status Instalasi harus OPEN, ON PROGRESS, atau BAI.
+        // - Jika Status PA = READY TO BILL, Status Instalasi harus BAI atau DONE.
+        // - Jika Status PA = PA CANCEL, Status Instalasi harus CANCEL.
+        // Jika tidak sesuai, baris akan di-SKIP (dilewati) untuk melindungi integritas data RDBMS.
+        // Penjelasan Lengkap: cheatsheet_sidang.md -> Section 1 (Aturan Validasi)
+        $paStatusUpper = strtoupper(trim($paStatus ?? ''));
+        $instStatusUpper = strtoupper(trim($installationStatus ?? ''));
+
+        if (!empty($paStatusUpper) || !empty($instStatusUpper)) {
+            $isValid = true;
+
+            // Enforce rules for status combinations
+            if ($paStatusUpper === 'AKTIVASI') {
+                if (!in_array($instStatusUpper, ['OPEN', 'ON PROGRESS', 'BAI'])) {
+                    $isValid = false;
+                }
+            } elseif ($paStatusUpper === 'READY TO BILL') {
+                if (!in_array($instStatusUpper, ['BAI', 'DONE'])) {
+                    $isValid = false;
+                }
+            } elseif ($paStatusUpper === 'PA CANCEL') {
+                if ($instStatusUpper !== 'CANCEL') {
+                    $isValid = false;
+                }
+            }
+
+            if (!$isValid) {
+                $this->errors[] = "Baris dilewati: IDPA '{$projectNumber}' memiliki kombinasi status tidak valid (Status PA: '{$paStatus}', Status Instalasi: '{$installationStatus}').";
+                Log::warning("IMPORT SKIP: Invalid status combination (PA: '{$paStatusUpper}', Inst: '{$instStatusUpper}') for IDPA '{$projectNumber}'.");
+                return null; // SKIP ROW
+            }
+        }
+        
+
         // Map status using multi-column logic
         $status = $this->mapStatus($installationStatus, $paStatus, $provisioningDate, $globalConstraint, $paConstraint);
 
@@ -251,55 +318,139 @@ class ProjectsImport implements ToModel, WithHeadingRow
             }
 
             $existingProject->update([
-                'customer_name' => $customerName,
-                'product_name' => $productName,
-                'address' => $address,
-                'created_date' => $createdDate,
-                'created_on' => $createdOn,
-                'mutation_type' => $mutationType,
-                'target_activation' => $targetActivation,
-                'pa_status' => $paStatus,
-                'ptl_id' => $ptlId,
-                'region_id' => $regionId,
-                'ptl_disposition' => $ptlDisposition,
+                'customer_name'    => $customerName,
+                'product_name'     => $productName,
+                'address'          => $address,
+                'created_date'     => $createdDate,
+                'created_on'       => $createdOn,
+                'mutation_type'    => $mutationType,
+                'target_activation'=> $targetActivation,
+                'pa_status'        => $paStatus,
+                'ptl_id'           => $ptlId,
+                'region_id'        => $regionId,
+                'ptl_disposition'  => $ptlDisposition,
                 'ptl_confirmation' => $ptlConfirmation,
-                'pa_constraint' => $paConstraint,
-                'target_rfs' => $targetRfs,
-                'notes' => $noteWeeklyProgress,
-                'status' => $status,
+                'pa_constraint'    => $paConstraint,
+                'target_rfs'       => $targetRfs,
+                'notes'            => $noteWeeklyProgress,
+                'status'           => $status,
+                'installation_status' => $installationStatus,
             ]);
+
+            // Simpan note weekly ke table note_weeklies jika ada data dari Excel
+            if ($noteWeeklyKendala || $noteWeeklyProgress) {
+                NoteWeekly::create([
+                    'project_id' => $existingProject->id,
+                    'user_id'    => auth()->id() ?? 1,
+                    'kendala'    => $noteWeeklyKendala  ?? 'Tidak Ada Kendala',
+                    'progress'   => $noteWeeklyProgress ?? '-',
+                ]);
+                Log::info('NoteWeekly created (update) for: ' . $projectNumber);
+            }
+
             Log::info('Updated project: ' . $projectNumber);
             return null;
         }
 
         // Create new project
-        return new Project([
-            'project_number' => $projectNumber,
-            'customer_name' => $customerName,
-            'product_name' => $productName,
-            'address' => $address,
-            'created_date' => $createdDate,
-            'created_on' => $createdOn,
-            'mutation_type' => $mutationType,
-            'target_activation' => $targetActivation,
-            'pa_status' => $paStatus,
-            'ptl_id' => $ptlId,
-            'region_id' => $regionId,
-            'ptl_disposition' => $ptlDisposition,
+        $newProject = Project::create([
+            'project_number'   => $projectNumber,
+            'customer_name'    => $customerName,
+            'product_name'     => $productName,
+            'address'          => $address,
+            'created_date'     => $createdDate,
+            'created_on'       => $createdOn,
+            'mutation_type'    => $mutationType,
+            'target_activation'=> $targetActivation,
+            'pa_status'        => $paStatus,
+            'ptl_id'           => $ptlId,
+            'region_id'        => $regionId,
+            'ptl_disposition'  => $ptlDisposition,
             'ptl_confirmation' => $ptlConfirmation,
-            'pa_constraint' => $paConstraint,
-            'target_rfs' => $targetRfs,
-            'notes' => $noteWeeklyProgress,
-            'status' => $status,
-            'target_date' => $targetRfs ?? $targetActivation ?? date('Y-m-d'),
-            'created_by' => auth()->id() ?? 1,
+            'pa_constraint'    => $paConstraint,
+            'target_rfs'       => $targetRfs,
+            'notes'            => $noteWeeklyProgress,
+            'status'           => $status,
+            'target_date'      => $targetRfs ?? $targetActivation ?? date('Y-m-d'),
+            'created_by'       => auth()->id() ?? 1,
+            'installation_status' => $installationStatus,
         ]);
+
+        // Simpan note weekly ke table note_weeklies jika ada data dari Excel
+        if ($noteWeeklyKendala || $noteWeeklyProgress) {
+            NoteWeekly::create([
+                'project_id' => $newProject->id,
+                'user_id'    => auth()->id() ?? 1,
+                'kendala'    => $noteWeeklyKendala  ?? 'Tidak Ada Kendala',
+                'progress'   => $noteWeeklyProgress ?? '-',
+            ]);
+            Log::info('NoteWeekly created (new) for: ' . $projectNumber);
+        }
+
+        return null; // sudah di-create manual, tidak perlu return model
     }
 
-    private function parseDate($value)
+    private function parseWeekMonthFormat($value, $fallbackYear = null)
+    {
+        if (!is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        // Regex untuk mendeteksi format "W1 September", "w4 oktober", dll.
+        if (preg_match('/^w(\d+)\s+([a-zA-Z]+)/i', $value, $matches)) {
+            $week = (int) $matches[1];
+            $monthName = strtolower(trim($matches[2]));
+
+            // Mapping nama bulan Indonesia & Inggris ke angka bulan
+            $monthsMap = [
+                'januari' => 1, 'january' => 1, 'jan' => 1,
+                'februari' => 2, 'february' => 2, 'feb' => 2,
+                'maret' => 3, 'march' => 3, 'mar' => 3,
+                'april' => 4, 'apr' => 4,
+                'mei' => 5, 'may' => 5,
+                'juni' => 6, 'june' => 6, 'jun' => 6,
+                'juli' => 7, 'july' => 7, 'jul' => 7,
+                'agustus' => 8, 'august' => 8, 'agu' => 8, 'aug' => 8,
+                'september' => 9, 'sept' => 9, 'sep' => 9,
+                'oktober' => 10, 'october' => 10, 'okt' => 10, 'oct' => 10,
+                'november' => 11, 'nov' => 11,
+                'desember' => 12, 'december' => 12, 'des' => 12, 'dec' => 12
+            ];
+
+            $month = $monthsMap[$monthName] ?? null;
+            if ($month) {
+                // Tahun dinamis: Prioritaskan tahun pembuatan proyek, fallback ke tahun sistem saat ini (misal 2026/2027)
+                $year = $fallbackYear ?? now()->year; 
+
+                // Konversi Minggu ke Hari:
+                // W1 -> Tanggal 7
+                // W2 -> Tanggal 14
+                // W3 -> Tanggal 21
+                // W4+ -> Tanggal 28
+                $day = 7;
+                if ($week === 2) $day = 14;
+                elseif ($week === 3) $day = 21;
+                elseif ($week >= 4) $day = 28;
+
+                return sprintf('%04d-%02d-%02d', $year, $month, $day);
+            }
+        }
+
+        return null;
+    }
+
+    private function parseDate($value, $fallbackYear = null)
     {
         if (empty($value) || $value === '--/--/--' || $value === '----') {
             return null;
+        }
+
+        // Coba deteksi format khusus "W[X] Bulan" dengan membawa info tahun fallback
+        $parsedWeekMonth = $this->parseWeekMonthFormat($value, $fallbackYear);
+        if ($parsedWeekMonth) {
+            return $parsedWeekMonth;
         }
 
         try {
@@ -315,10 +466,16 @@ class ProjectsImport implements ToModel, WithHeadingRow
         return null;
     }
 
-    private function parseDateTime($value)
+    private function parseDateTime($value, $fallbackYear = null)
     {
         if (empty($value) || $value === '--/--/--' || $value === '----') {
             return null;
+        }
+
+        // Coba deteksi format khusus "W[X] Bulan" dengan membawa info tahun fallback
+        $parsedWeekMonth = $this->parseWeekMonthFormat($value, $fallbackYear);
+        if ($parsedWeekMonth) {
+            return $parsedWeekMonth . ' 00:00:00';
         }
 
         try {

@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use Illuminate\Http\Request;
 
-class RegionController extends Controller
+class ProjectCleanupController extends Controller
 {
     public function index()
     {
@@ -19,7 +19,7 @@ class RegionController extends Controller
                 ];
             });
 
-        return view('data-master.index', compact('regions'));
+        return view('project-cleanup.index', compact('regions'));
     }
 
     public function getProjects($picSubBidang)
@@ -47,19 +47,19 @@ class RegionController extends Controller
         $region = \App\Models\Region::where('name', $originalName)->first();
 
         if (!$region) {
-            return redirect()->route('data-master.index')->with('error', 'Wilayah tidak ditemukan');
+            return redirect()->route('project-cleanup.index')->with('error', 'Wilayah tidak ditemukan');
         }
 
         // Ambil proyek yang dipilih untuk dihapus
         $projectIds = $request->input('project_ids', []);
 
         if (empty($projectIds)) {
-            return redirect()->route('data-master.index')->with('error', 'Pilih setidaknya satu proyek untuk dihapus');
+            return redirect()->route('project-cleanup.index')->with('error', 'Pilih setidaknya satu proyek untuk dihapus');
         }
 
         Project::whereIn('id', $projectIds)->delete();
 
-        return redirect()->route('data-master.index')->with('success', 'Proyek berhasil dihapus dari wilayah');
+        return redirect()->route('project-cleanup.index')->with('success', 'Proyek berhasil dihapus dari wilayah');
     }
 
     public function destroy($picSubBidang)
@@ -70,7 +70,7 @@ class RegionController extends Controller
         $region = \App\Models\Region::where('name', $originalName)->first();
 
         if (!$region) {
-            return redirect()->route('data-master.index')->with('error', 'Wilayah tidak ditemukan');
+            return redirect()->route('project-cleanup.index')->with('error', 'Wilayah tidak ditemukan');
         }
 
         // Ambil semua proyek dengan region_id ini
@@ -82,6 +82,6 @@ class RegionController extends Controller
         // Hapus semua proyek
         $projects->each->delete();
 
-        return redirect()->route('data-master.index')->with('success', "$count proyek berhasil dihapus dari wilayah");
+        return redirect()->route('project-cleanup.index')->with('success', "$count proyek berhasil dihapus dari wilayah");
     }
 }

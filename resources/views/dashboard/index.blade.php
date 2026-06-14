@@ -509,7 +509,15 @@
                             @forelse($oldestProjects as $project)
                             <tr class="hover:bg-slate-50/50 transition-colors group">
                                 <td class="px-8 py-5 whitespace-nowrap">
-                                    <span class="text-sm font-black text-slate-900 group-hover:text-blue-600 transition-colors">{{ $project->project_number }}</span>
+                                    @php
+                                        $canUpdate = Auth::user()->can('update', $project);
+                                        $url = $canUpdate 
+                                            ? route('projects.progress.form', $project) 
+                                            : (Auth::user()->isManager() ? route('executive.projects.show', $project) : route('projects.show', $project));
+                                    @endphp
+                                    <a href="{{ $url }}" class="text-sm font-black text-slate-900 hover:text-blue-600 transition-colors">
+                                        {{ $project->project_number }}
+                                    </a>
                                 </td>
                                 <td class="px-8 py-5">
                                     <div class="text-sm font-bold text-slate-900">{{ $project->customer_name }}</div>
@@ -565,11 +573,11 @@
             <div class="bg-white rounded-[16px] shadow-sm border border-slate-100 overflow-hidden">
                 <div class="px-8 py-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
-                        <h3 class="text-lg font-bold text-slate-900">Proyek Overdue</h3>
+                        <h3 class="text-lg font-bold text-slate-900">Proyek Lewat Target</h3>
                         <p class="text-sm font-medium text-slate-500 mt-0.5">Melewati estimasi target aktivasi</p>
                     </div>
                     <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-black bg-red-50 text-red-700 uppercase tracking-widest border border-red-100">
-                        {{ $overdueProjects->count() }} Overdue Items
+                        {{ $overdueProjects->count() }} Proyek Terlambat
                     </span>
                 </div>
                 <div class="overflow-x-auto">
@@ -577,21 +585,29 @@
                         <thead class="bg-slate-50/50">
                             <tr>
                                 <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Project No.</th>
-                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Customer</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Customer & Product</th>
                                 <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Target Activation</th>
                                 <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Status</th>
-                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Overdue</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Keterlambatan</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
                             @forelse($overdueProjects as $index => $project)
                             <tr class="hover:bg-slate-50/50 transition-colors {{ $index < 3 ? 'bg-red-50/20' : '' }}">
                                 <td class="px-8 py-5 whitespace-nowrap">
+                                    @php
+                                        $canUpdate = Auth::user()->can('update', $project);
+                                        $url = $canUpdate 
+                                            ? route('projects.progress.form', $project) 
+                                            : (Auth::user()->isManager() ? route('executive.projects.show', $project) : route('projects.show', $project));
+                                    @endphp
                                     <div class="flex items-center gap-4">
                                         @if($index < 3)
                                             <span class="h-6 w-6 flex items-center justify-center bg-red-600 text-white text-[10px] font-black rounded-full shadow-lg shadow-red-100">{{ $index + 1 }}</span>
                                         @endif
-                                        <span class="text-sm font-black text-slate-900">{{ $project->project_number }}</span>
+                                        <a href="{{ $url }}" class="text-sm font-black text-slate-900 hover:text-blue-600 transition-colors">
+                                            {{ $project->project_number }}
+                                        </a>
                                     </div>
                                 </td>
                                 <td class="px-8 py-5">
@@ -642,7 +658,77 @@
 
         {{-- === Manager Panel: Anomali Audit Trail === --}}
         @if(Auth::user()->isManager())
-        <div class="space-y-8 mt-10">
+        <div class="space-y-8 mt-10" x-data="managerEscalationHandler()">
+            {{-- Toast Notification --}}
+            <div x-show="toast.show"
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0 translate-y-2"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 translate-y-2"
+                 class="fixed bottom-5 right-5 z-50 flex items-center gap-3 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-semibold"
+                 style="display: none;">
+                <div class="h-2 w-2 rounded-full bg-blue-500 animate-pulse"></div>
+                <span x-text="toast.message"></span>
+            </div>
+
+            {{-- Ringkasan Eskalasi per PTL --}}
+            <div class="bg-white rounded-[16px] shadow-sm border border-slate-100 overflow-hidden">
+                <div class="px-8 py-6 border-b border-slate-100 bg-slate-50/50">
+                    <div class="flex items-center gap-3">
+                        <div class="h-10 w-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 border border-blue-100">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Ringkasan Eskalasi per PTL</h3>
+                            <p class="text-sm text-slate-500">Kirim notifikasi peringatan sekaligus untuk semua proyek anomali dari masing-masing PTL</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-100">
+                        <thead class="bg-slate-50/50">
+                            <tr>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Nama PTL</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Email</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Jumlah Anomali</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Aksi Eskalasi Massal</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            @forelse($anomaliByPtl as $ptl)
+                            <tr class="hover:bg-slate-50/30 transition-colors">
+                                <td class="px-8 py-4 text-sm font-bold text-slate-900">{{ $ptl['ptl_name'] }}</td>
+                                <td class="px-8 py-4 text-sm text-slate-500">{{ $ptl['ptl_email'] }}</td>
+                                <td class="px-8 py-4">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-red-100 text-red-700">
+                                        {{ $ptl['count'] }} Proyek
+                                    </span>
+                                </td>
+                                <td class="px-8 py-4 whitespace-nowrap">
+                                    <button @click="escalatePtl({{ $ptl['ptl_id'] }}, '{{ $ptl['ptl_name'] }}')"
+                                            :disabled="loadingEscalation"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white disabled:bg-slate-300 rounded-lg text-xs font-bold transition shadow-sm">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                                        </svg>
+                                        Eskalasi Web
+                                    </button>
+                                </td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="4" class="px-8 py-8 text-center text-sm font-bold text-slate-400 italic">Tidak ada data eskalasi per PTL</td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             {{-- Panel Anomali --}}
             <div class="bg-white rounded-[16px] shadow-sm border border-red-100 overflow-hidden">
                 <div class="px-8 py-6 border-b border-red-100 bg-red-50/30">
@@ -668,12 +754,17 @@
                                 <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Aging</th>
                                 <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Terakhir Diubah</th>
                                 <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Oleh</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse($anomaliProjects as $ap)
                             <tr class="hover:bg-red-50/30 transition-colors">
-                                <td class="px-6 py-4 text-sm font-bold text-slate-900">{{ $ap['project_number'] }}</td>
+                                <td class="px-6 py-4 text-sm font-bold text-slate-900">
+                                    <a href="{{ route('executive.projects.show', $ap->id) }}" class="hover:text-blue-600 transition-colors">
+                                        {{ $ap['project_number'] }}
+                                    </a>
+                                </td>
                                 <td class="px-6 py-4 text-xs font-bold text-slate-600">{{ $ap['pic_sub_bidang'] }}</td>
                                 <td class="px-6 py-4 text-sm text-slate-700">{{ $ap['ptl_name'] }}</td>
                                 <td class="px-6 py-4">
@@ -693,10 +784,42 @@
                                 <td class="px-6 py-4 text-sm font-bold text-slate-900">{{ $ap['aging_days'] }} hari</td>
                                 <td class="px-6 py-4 text-xs text-slate-500">{{ $ap['updated_at'] ?? '-' }}</td>
                                 <td class="px-6 py-4 text-xs text-slate-600">{{ $ap['updated_by_name'] }} (ID:{{ $ap['updated_by_id'] ?? '-' }})</td>
-                            </tr>
-                            @empty
-                            <tr>
-                                <td colspan="8" class="px-8 py-12 text-center">
+                                <td class="px-6 py-4 text-xs whitespace-nowrap">
+                                    <div class="flex items-center gap-2">
+                                        <a href="{{ route('executive.projects.show', $ap->id) }}" 
+                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-black uppercase tracking-wider transition">
+                                            Detail
+                                        </a>
+                                        <button @click="escalateProject({{ $ap->id }}, '{{ $ap->project_number }}')"
+                                                :disabled="loadingEscalation"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:bg-slate-300 rounded-lg text-[10px] font-black uppercase tracking-wider border border-blue-200 transition">
+                                            Eskalasi Web
+                                        </button>
+                                        @php
+                                            $reasons = [];
+                                            if (empty($ap->pa_constraint)) {
+                                                $reasons[] = 'Kendala PA Kosong';
+                                            }
+                                            if (empty($ap->target_rfs)) {
+                                                $reasons[] = 'Target RFS Kosong';
+                                            }
+                                            $reasonStr = implode(' dan ', $reasons);
+                                            $waMessage = "Halo PTL " . ($ap->ptl_name ?? 'Rekan PTL') . ", mohon periksa proyek SIMONA dengan IDPA #" . $ap->project_number . " (" . $ap->customer_name . "). Proyek ini terdeteksi memiliki anomali: " . $reasonStr . ". Mohon segera lengkapi datanya di aplikasi. Terima kasih.";
+                                            $waUrl = "https://api.whatsapp.com/send?text=" . urlencode($waMessage);
+                                        @endphp
+                                        <a href="{{ $waUrl }}" target="_blank" style="display:none !important;"
+                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-[10px] font-black uppercase tracking-wider border border-emerald-200 transition"
+                                           title="Kirim pesan eskalasi via WhatsApp">
+                                            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+                                                <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.458L0 24zm6.59-4.846c1.6.95 3.167 1.448 4.767 1.449 5.481 0 9.938-4.437 9.941-9.887.002-2.64-1.019-5.123-2.877-6.986-1.857-1.862-4.329-2.887-6.974-2.888-5.487 0-9.948 4.439-9.952 9.89-.001 1.702.459 3.361 1.329 4.815l-1.003 3.666 3.769-.984zm11.233-6.273c-.294-.148-1.743-.86-2.012-.958-.269-.098-.465-.148-.66.148-.196.294-.757.958-.929 1.15-.172.196-.343.221-.637.074-.294-.148-1.241-.458-2.365-1.462-.873-.779-1.463-1.741-1.635-2.036-.172-.294-.018-.454.129-.601.133-.132.294-.343.441-.515.148-.172.196-.294.294-.49.098-.196.049-.368-.025-.515-.074-.148-.66-1.59-.905-2.18-.239-.575-.483-.497-.66-.506-.171-.008-.367-.01-.563-.01-.196 0-.515.074-.784.368-.269.294-1.029 1.006-1.029 2.453 0 1.448 1.054 2.846 1.201 3.042.147.196 2.074 3.167 5.025 4.44.702.303 1.25.484 1.677.62.705.224 1.347.193 1.854.117.565-.086 1.743-.711 1.987-1.396.244-.686.244-1.274.172-1.397-.073-.124-.269-.196-.563-.344z" />
+                                            </svg>
+                                            Eskalasi
+                                        </a>
+                                    </td>
+                                </tr>
+                                @empty
+                                <tr>
+                                    <td colspan="9" class="px-8 py-12 text-center">
                                     <div class="flex flex-col items-center">
                                         <div class="h-12 w-12 bg-emerald-50 rounded-full flex items-center justify-center mb-3">
                                             <svg class="h-6 w-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -718,6 +841,7 @@
 </div>
 
 @push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         Chart.defaults.font.family = "'Inter', sans-serif";
@@ -726,6 +850,10 @@
         Chart.defaults.plugins.tooltip.cornerRadius = 8;
         Chart.defaults.plugins.tooltip.titleFont = { size: 12, weight: 'bold' };
         Chart.defaults.plugins.tooltip.bodyFont = { size: 12 };
+        Chart.defaults.plugins.tooltip.boxPadding = 8;
+        // Chart.defaults.plugins.tooltip.usePointStyle = true;
+        // Chart.defaults.plugins.tooltip.boxWidth = 8;
+        // Chart.defaults.plugins.tooltip.boxHeight = 8;
 
         // Status Chart
         const statusCtx = document.getElementById('statusChart');
@@ -869,5 +997,76 @@
         }
     });
 </script>
+
+@if(Auth::user()->isManager())
+<script>
+function managerEscalationHandler() {
+    return {
+        loadingEscalation: false,
+        toast: {
+            show: false,
+            message: ''
+        },
+        showToast(msg) {
+            this.toast.message = msg;
+            this.toast.show = true;
+            setTimeout(() => {
+                this.toast.show = false;
+            }, 3000);
+        },
+        async escalatePtl(ptlId, ptlName) {
+            if (!confirm(`Kirim notifikasi eskalasi massal ke PTL ${ptlName}?`)) return;
+            this.loadingEscalation = true;
+            try {
+                const response = await fetch(`/notifications/escalate-ptl/${ptlId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    this.showToast(`Eskalasi massal berhasil dikirim ke PTL ${ptlName}`);
+                } else {
+                    this.showToast('Gagal: ' + (data.message || 'Terjadi kesalahan'));
+                }
+            } catch (error) {
+                console.error(error);
+                this.showToast('Terjadi kesalahan koneksi.');
+            } finally {
+                this.loadingEscalation = false;
+            }
+        },
+        async escalateProject(projectId, projectNumber) {
+            if (!confirm(`Kirim notifikasi eskalasi untuk Proyek #${projectNumber}?`)) return;
+            this.loadingEscalation = true;
+            try {
+                const response = await fetch(`/projects/${projectId}/escalate-notification`, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    }
+                });
+                const data = await response.json();
+                if (data.success) {
+                    this.showToast(`Eskalasi proyek #${projectNumber} berhasil dikirim`);
+                } else {
+                    this.showToast('Gagal: ' + (data.message || 'Terjadi kesalahan'));
+                }
+            } catch (error) {
+                console.error(error);
+                this.showToast('Terjadi kesalahan koneksi.');
+            } finally {
+                this.loadingEscalation = false;
+            }
+        }
+    };
+}
+</script>
+@endif
 @endpush
 @endsection

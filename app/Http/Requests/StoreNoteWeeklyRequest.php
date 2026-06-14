@@ -27,24 +27,27 @@ class StoreNoteWeeklyRequest extends FormRequest
     }
 
     /**
-     * Workflow Lock: block progress if project's pa_constraint is null.
-     * Only enforced for PTL — Admin/Officer can write notes anytime.
-     * This is the server-side enforcement — client-side lock in Alpine.js is UX guidance only.
+     * WORKFLOW LOCK (LAPIS 2 - WORKFLOW LOCK):
+     * Memblokir pengisian progres mingguan (Note Weekly Progress) jika data kendala (pa_constraint) bernilai NULL.
+     * Hanya diberlakukan untuk level PTL. Admin/Officer dapat menulis kapan saja tanpa terkunci.
+     * Penjelasan Lengkap: cheatsheet_sidang.md -> Section 5 (Workflow Lock)
      */
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
-            // Workflow Lock only applies to PTL
+            // CTRL + / : Workflow Lock hanya berlaku ketat untuk PTL
             if (!$this->user()->isPTL()) {
                 return;
             }
 
-            $project = $this->route('project'); // Route Model Binding
+            // CTRL + / : Mengambil data proyek yang sedang diakses via Route Model Binding
+            $project = $this->route('project'); 
 
-            // Check both null AND empty string — Excel imports may write '' instead of NULL
+            // CTRL + / : Memvalidasi apakah input 'kendala_pa' kosong, null, atau hanya berisi strip '-'
             $paConstraint = $project->pa_constraint;
             $paIsEmpty = is_null($paConstraint) || trim($paConstraint) === '' || trim($paConstraint) === '-' || trim($paConstraint) === '----';
 
+            // CTRL + / : Jika kosong, kembalikan error validasi HTTP 422 untuk menggagalkan transaksi (Locking Act)
             if ($paIsEmpty) {
                 $validator->errors()->add(
                     'kendala',

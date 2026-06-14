@@ -17,7 +17,6 @@ class DatabaseSeeder extends Seeder
         // Regions
         $regions = [
             ['name' => 'Sumatera Selatan', 'code' => 'SS'],
-            ['name' => 'Sumatera Barat', 'code' => 'SB'],
             ['name' => 'Jambi', 'code' => 'JB'],
             ['name' => 'Bengkulu', 'code' => 'BK'],
             ['name' => 'Lampung', 'code' => 'LP'],

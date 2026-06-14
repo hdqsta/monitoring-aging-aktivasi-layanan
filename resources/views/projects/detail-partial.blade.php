@@ -47,25 +47,25 @@
                 Informasi Utama
             </h4>
             <div class="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-50 overflow-hidden shadow-sm">
-                <div class="flex justify-between p-4">
-                    <span class="text-xs font-bold text-slate-400 uppercase">Customer</span>
-                    <span class="text-sm font-black text-slate-900">{{ $project->customer_name }}</span>
+                <div class="flex justify-between items-start p-4 gap-4">
+                    <span class="text-xs font-bold text-slate-400 uppercase flex-shrink-0 mt-0.5">Customer</span>
+                    <span class="text-sm font-black text-slate-900 text-right break-words max-w-[70%]">{{ $project->customer_name }}</span>
                 </div>
-                <div class="flex justify-between p-4">
-                    <span class="text-xs font-bold text-slate-400 uppercase">Produk</span>
-                    <span class="text-sm font-bold text-slate-700">{{ $project->product_name ?? '-' }}</span>
+                <div class="flex justify-between items-start p-4 gap-4">
+                    <span class="text-xs font-bold text-slate-400 uppercase flex-shrink-0 mt-0.5">Produk</span>
+                    <span class="text-sm font-bold text-slate-700 text-right break-words max-w-[70%]">{{ $project->product_name ?? '-' }}</span>
                 </div>
-                <div class="flex justify-between p-4">
-                    <span class="text-xs font-bold text-slate-400 uppercase">Wilayah</span>
-                    <span class="text-sm font-bold text-slate-700">{{ $project->pic_sub_bidang ?? '-' }}</span>
+                <div class="flex justify-between items-start p-4 gap-4">
+                    <span class="text-xs font-bold text-slate-400 uppercase flex-shrink-0 mt-0.5">Wilayah</span>
+                    <span class="text-sm font-bold text-slate-700 text-right break-words max-w-[70%]">{{ $project->pic_sub_bidang ?? '-' }}</span>
                 </div>
                 <div class="flex flex-col p-4 gap-2">
                     <span class="text-xs font-bold text-slate-400 uppercase">Alamat</span>
                     <span class="text-sm font-medium text-slate-600 leading-relaxed">{{ $project->address ?? '-' }}</span>
                 </div>
-                <div class="flex justify-between p-4">
-                    <span class="text-xs font-bold text-slate-400 uppercase">Jenis Mutasi</span>
-                    <span class="text-sm font-bold text-slate-700">{{ $project->mutation_type ?? '-' }}</span>
+                <div class="flex justify-between items-start p-4 gap-4">
+                    <span class="text-xs font-bold text-slate-400 uppercase flex-shrink-0 mt-0.5">Jenis Mutasi</span>
+                    <span class="text-sm font-bold text-slate-700 text-right break-words max-w-[70%]">{{ $project->mutation_type ?? '-' }}</span>
                 </div>
             </div>
         </div>
@@ -77,26 +77,26 @@
                 Timeline & Target
             </h4>
             <div class="bg-white rounded-2xl border border-slate-100 divide-y divide-slate-50 overflow-hidden shadow-sm">
-                <div class="flex justify-between p-4">
-                    <span class="text-xs font-bold text-slate-400 uppercase">Tanggal Dibuat</span>
-                    <span class="text-sm font-bold text-slate-700">{{ $project->created_on?->format('d M Y') ?? '-' }}</span>
+                <div class="flex justify-between items-start p-4 gap-4">
+                    <span class="text-xs font-bold text-slate-400 uppercase flex-shrink-0 mt-0.5">Tanggal Dibuat</span>
+                    <span class="text-sm font-bold text-slate-700 text-right break-words max-w-[70%]">{{ $project->created_on?->format('d M Y') ?? '-' }}</span>
                 </div>
-                <div class="flex justify-between p-4 bg-blue-50/30">
-                    <span class="text-xs font-black text-blue-600 uppercase">Target Aktivasi</span>
-                    <span class="text-sm font-black text-blue-700">{{ $project->target_activation?->format('d M Y') ?? '-' }}</span>
+                <div class="flex justify-between items-start p-4 gap-4 bg-blue-50/30">
+                    <span class="text-xs font-black text-blue-600 uppercase flex-shrink-0 mt-0.5">Target Aktivasi</span>
+                    <span class="text-sm font-black text-blue-700 text-right break-words max-w-[70%]">{{ $project->target_activation?->format('d M Y') ?? '-' }}</span>
                 </div>
-                <div class="flex justify-between p-4">
-                    <span class="text-xs font-bold text-slate-400 uppercase">Target RFS</span>
-                    <span class="text-sm font-bold text-slate-700">{{ $project->target_rfs?->format('d M Y') ?? '-' }}</span>
+                <div class="flex justify-between items-start p-4 gap-4">
+                    <span class="text-xs font-bold text-slate-400 uppercase flex-shrink-0 mt-0.5">Target RFS</span>
+                    <span class="text-sm font-bold text-slate-700 text-right break-words max-w-[70%]">{{ $project->target_rfs?->format('d M Y') ?? '-' }}</span>
                 </div>
-                <div class="flex justify-between p-4">
-                    <span class="text-xs font-bold text-slate-400 uppercase">Umur Proyek</span>
-                    <span class="text-sm font-black text-slate-900">{{ $project->aging_days }} Hari</span>
+                <div class="flex justify-between items-start p-4 gap-4">
+                    <span class="text-xs font-bold text-slate-400 uppercase flex-shrink-0 mt-0.5">Umur Proyek</span>
+                    <span class="text-sm font-black text-slate-900 text-right break-words max-w-[70%]">{{ $project->aging_days }} Hari</span>
                 </div>
                 @if($project->overdue_days > 0)
-                <div class="flex justify-between p-4 bg-red-50/50">
-                    <span class="text-xs font-black text-red-600 uppercase">Overdue</span>
-                    <span class="text-sm font-black text-red-700">{{ $project->overdue_days }} Hari</span>
+                <div class="flex justify-between items-start p-4 gap-4 bg-red-50/50">
+                    <span class="text-xs font-black text-red-600 uppercase flex-shrink-0 mt-0.5">Overdue</span>
+                    <span class="text-sm font-black text-red-700 text-right break-words max-w-[70%]">{{ $project->overdue_days }} Hari</span>
                 </div>
                 @endif
             </div>

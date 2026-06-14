@@ -12,11 +12,15 @@ class ProjectController extends Controller
     public function index(Request $request)
     {
         $query = Project::withAging()->with(['region', 'ptl']);
+        $today = now()->timezone('Asia/Jakarta')->toDateString();
 
         // Filter untuk PTL - hanya lihat proyek di KPNODE yang sama
         if (auth()->user()->isPTL() && auth()->user()->region_id) {
             $query->where('region_id', auth()->user()->region_id)
-                  ->where('ptl_id', auth()->user()->id);
+                  ->where(function($q) {
+                      $q->where('ptl_id', auth()->user()->id)
+                        ->orWhereRaw('LOWER(TRIM(ptl_disposition)) = LOWER(TRIM(?))', [auth()->user()->name]);
+                  });
         }
 
         if ($request->search) {
@@ -48,16 +52,19 @@ class ProjectController extends Controller
             $critical = $settings->critical_days;
             $overdue = $settings->overdue_days;
 
+            // Exclude completed projects from aging filter
+            $query->where('status', '!=', 'Selesai');
+
             if ($request->aging_level === 'On Track') {
-                $query->where('created_on', '>=', now()->subDays($warning)->startOfDay());
+                $query->whereRaw('DATE(created_on) >= DATE_SUB(?, INTERVAL ? DAY)', [$today, $warning]);
             } elseif ($request->aging_level === 'Warning') {
-                $query->where('created_on', '<', now()->subDays($warning)->startOfDay())
-                      ->where('created_on', '>=', now()->subDays($critical)->startOfDay());
+                $query->whereRaw('DATE(created_on) < DATE_SUB(?, INTERVAL ? DAY)', [$today, $warning])
+                      ->whereRaw('DATE(created_on) >= DATE_SUB(?, INTERVAL ? DAY)', [$today, $critical]);
             } elseif ($request->aging_level === 'Critical') {
-                $query->where('created_on', '<', now()->subDays($critical)->startOfDay())
-                      ->where('created_on', '>=', now()->subDays($overdue)->startOfDay());
+                $query->whereRaw('DATE(created_on) < DATE_SUB(?, INTERVAL ? DAY)', [$today, $critical])
+                      ->whereRaw('DATE(created_on) >= DATE_SUB(?, INTERVAL ? DAY)', [$today, $overdue]);
             } elseif ($request->aging_level === 'Overdue') {
-                $query->where('created_on', '<', now()->subDays($overdue)->startOfDay());
+                $query->whereRaw('DATE(created_on) < DATE_SUB(?, INTERVAL ? DAY)', [$today, $overdue]);
             }
         }
 
@@ -65,13 +72,21 @@ class ProjectController extends Controller
             $query->where('pa_constraint', 'like', "%{$request->pa_status}%");
         }
 
-        // Filter overdue: target_activation < today and status != Selesai
-        if ($request->filter === 'overdue') {
-            $query->where('target_activation', '<', now()->toDateString())
+        // Filter RFS Terlewat: target_rfs < today and status != Selesai
+        if ($request->rfs_status === 'terlewat') {
+            $query->whereNotNull('target_rfs')
+                  ->where('target_rfs', '<', $today)
                   ->where('status', '!=', 'Selesai');
         }
 
-        $projects = $query->orderByDesc('created_at')->paginate(20);
+        // Filter overdue: target_activation < today and status != Selesai
+        if ($request->filter === 'overdue') {
+            $query->where('target_activation', '<', $today)
+                  ->where('status', '!=', 'Selesai');
+        }
+
+        $perPage = max(5, min(500, (int) ($request->per_page ?? 20)));
+        $projects = $query->orderByDesc('created_at')->paginate($perPage)->withQueryString();
 
         // Get unique region names for filter dropdown
         $picSubBidangs = \App\Models\Region::orderBy('name')->pluck('name');
@@ -172,8 +187,16 @@ class ProjectController extends Controller
                 $query->where('pa_constraint', 'like', "%{$request->pa_status}%");
             }
 
+            $today = now()->timezone('Asia/Jakarta')->toDateString();
+
+            if ($request->rfs_status === 'terlewat') {
+                $query->whereNotNull('target_rfs')
+                      ->where('target_rfs', '<', $today)
+                      ->where('status', '!=', 'Selesai');
+            }
+
             if ($request->filter === 'overdue') {
-                $query->where('target_activation', '<', now()->toDateString())
+                $query->where('target_activation', '<', $today)
                       ->where('status', '!=', 'Selesai');
             }
 
@@ -183,7 +206,7 @@ class ProjectController extends Controller
                 return response()->json(['success' => false, 'message' => 'Tidak ada proyek untuk dihapus']);
             }
 
-            $filters = json_encode($request->only(['search', 'wilayah', 'status', 'aging_level', 'pa_status', 'filter']));
+            $filters = json_encode($request->only(['search', 'wilayah', 'status', 'aging_level', 'pa_status', 'filter', 'rfs_status']));
             \App\Services\Activity::log("Delete all {$count} proyek dengan filter: {$filters}", 'projects');
 
             $query->delete();
@@ -211,8 +234,10 @@ class ProjectController extends Controller
     public function create()
     {
         $picSubBidangs = \App\Models\Region::orderBy('name')->pluck('name');
+        $ptlUsers = \App\Models\User::where('role', 'PTL')->orderBy('name')->get();
+        $regions = \App\Models\Region::orderBy('name')->get();
 
-        return view('projects.create', compact('picSubBidangs'));
+        return view('projects.create', compact('picSubBidangs', 'ptlUsers', 'regions'));
     }
 
     public function store(Request $request)
@@ -268,15 +293,20 @@ class ProjectController extends Controller
 
     public function edit(Project $project)
     {
-        $picSubBidangs = \App\Models\Region::orderBy('name')->pluck('name');
+        if (auth()->user()->role === 'PTL' || auth()->user()->role === 'Manager') {
+            abort(403, 'Akses ditolak. PTL hanya boleh menggunakan fitur Update Progress.');
+        }
 
-        return view('projects.edit', compact('project', 'picSubBidangs'));
+        $picSubBidangs = \App\Models\Region::orderBy('name')->pluck('name');
+        $ptlUsers = \App\Models\User::where('role', 'PTL')->orderBy('name')->get();
+
+        return view('projects.edit', compact('project', 'picSubBidangs', 'ptlUsers'));
     }
 
     public function update(Request $request, Project $project)
     {
-        if (Gate::denies('update', $project)) {
-            abort(403, 'Unauthorized');
+        if (Gate::denies('update', $project) || auth()->user()->role === 'PTL') {
+            abort(403, 'Unauthorized. PTL must use updateProgress endpoint.');
         }
 
         $validated = $request->validate([
@@ -332,14 +362,44 @@ class ProjectController extends Controller
     /**
      * PTL-specific progress update endpoint.
      * Uses UpdateProgressRequest for validation (pa_constraint required).
-     * Sets updated_by for audit trail.
+     * Sets updated_by for audit trail + activity log.
      */
     public function updateProgress(UpdateProgressRequest $request, Project $project)
     {
         $validated = $request->validated();
         $validated['updated_by'] = auth()->id();
 
+        // Rekam perubahan field sebelum update untuk audit trail
+        $fieldLabels = [
+            'pa_constraint'    => 'Kendala PA',
+            'target_rfs'       => 'Target RFS',
+            'ptl_confirmation' => 'Konfirmasi PTL',
+            'ptl_disposition'  => 'Disposisi PTL',
+            'status'           => 'Status',
+        ];
+
+        $changes = [];
+        foreach ($fieldLabels as $field => $label) {
+            if (array_key_exists($field, $validated)) {
+                $oldVal = $project->$field ?? '(kosong)';
+                $newVal = $validated[$field] ?? '(kosong)';
+                if ((string) $oldVal !== (string) $newVal) {
+                    $changes[] = "{$label}: [{$oldVal}] → [{$newVal}]";
+                }
+            }
+        }
+
         $project->update($validated);
+
+        // Catat ke activity_logs
+        $changeDesc = !empty($changes)
+            ? implode(' | ', $changes)
+            : 'Tidak ada perubahan nilai';
+
+        \App\Services\Activity::log(
+            "PTL update progress proyek #{$project->project_number} ({$project->customer_name}): {$changeDesc}",
+            'projects'
+        );
 
         return redirect()->route('projects.show', $project)->with('success', 'Progress proyek berhasil diperbarui.');
     }
@@ -363,18 +423,5 @@ class ProjectController extends Controller
         }
 
         $project->delete();
-        return redirect()->route('projects.index')->with('success', 'Proyek berhasil dihapus');
-    }
-
-    public function resetAllAgingLevels()
-    {
-        if (auth()->user()->role !== 'Admin') {
-            abort(403, 'Unauthorized');
-        }
-
-        // Reset last_notified_level for all projects
-        Project::query()->update(['last_notified_level' => null]);
-
-        return redirect()->back()->with('success', 'Berhasil mereset seluruh status notifikasi proyek. Sistem akan mengirim ulang notifikasi pada update berikutnya.');
     }
 }

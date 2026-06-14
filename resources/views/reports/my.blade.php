@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan Saya')
+@section('title', 'Laporan Manager')
 
 @section('content')
 <div class="py-10 bg-[#F8FAFC] min-h-screen font-inter">
@@ -17,7 +17,7 @@
                                 <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/>
                             </svg>
                         </li>
-                        <li class="text-slate-900 font-semibold">Laporan Saya</li>
+                        <li class="text-slate-900 font-semibold">Laporan Manager</li>
                     </ol>
                 </nav>
                 <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Laporan Monitoring</h1>
@@ -40,6 +40,20 @@
             </div>
         @endif
 
+        @if ($errors->any())
+            <div class="mb-6 flex items-start gap-3 px-5 py-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm font-semibold">
+                <svg class="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <div>
+                    <span class="block font-bold mb-1">Gagal memproses data:</span>
+                    <ul class="list-disc list-inside space-y-0.5 font-medium text-xs">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            </div>
+        @endif
+
         {{-- Generate Form --}}
         <div class="bg-white rounded-[16px] shadow-sm border border-slate-100 p-8 mb-8">
             <h2 class="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
@@ -51,13 +65,21 @@
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Tanggal Mulai</label>
-                        <input type="date" name="start_date"
+                        <input type="date" name="start_date" id="start_date"
                                class="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+                        <p class="mt-1.5 text-[11px] text-slate-400 flex items-center gap-1">
+                            <svg class="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Berdasarkan tgl. proyek dibuat
+                        </p>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Tanggal Akhir</label>
-                        <input type="date" name="end_date"
+                        <input type="date" name="end_date" id="end_date"
                                class="mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+                        <p class="mt-1.5 text-[11px] text-slate-400 flex items-center gap-1">
+                            <svg class="w-3 h-3 text-slate-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Berdasarkan tgl. proyek dibuat
+                        </p>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Wilayah</label>
@@ -69,15 +91,25 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="flex items-end">
+                    <div>
+                        <label class="hidden sm:block text-xs font-bold text-transparent select-none mb-1.5" aria-hidden="true">&nbsp;</label>
                         <button type="submit"
-                                class="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm shadow-blue-200 transition-all duration-200">
+                                class="mt-1 w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm shadow-blue-200 transition-all duration-200">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                             Generate Laporan
                         </button>
                     </div>
                 </div>
-                <p class="mt-3 text-xs text-slate-400">Laporan &gt; 500 baris akan otomatis di-export sebagai CSV. PDF untuk ≤ 500 baris.</p>
+                <div class="mt-4 flex items-start gap-3 px-4 py-3 rounded-xl bg-amber-50 border border-amber-100">
+                    <svg class="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <div class="text-xs text-amber-700 leading-relaxed">
+                        <span class="font-bold">Catatan filter tanggal:</span>
+                        Filter tanggal mengacu ke <span class="font-semibold">tanggal proyek dibuat (CREATEDON)</span>, bukan tanggal generate laporan.
+                        Nilai aging tetap dihitung dari hari ini, bukan dari tanggal filter.
+                        Kosongkan kedua tanggal untuk menampilkan <span class="font-semibold">seluruh riwayat proyek</span>.
+                        Laporan &gt; 500 baris akan otomatis di-export sebagai <span class="font-semibold">CSV</span>.
+                    </div>
+                </div>
             </form>
         </div>
 
@@ -180,4 +212,43 @@
 
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const startDateInput = document.getElementById('start_date');
+        const endDateInput = document.getElementById('end_date');
+        const form = startDateInput ? startDateInput.closest('form') : null;
+
+        if (startDateInput && endDateInput) {
+            startDateInput.addEventListener('change', function() {
+                if (startDateInput.value) {
+                    endDateInput.min = startDateInput.value;
+                } else {
+                    endDateInput.removeAttribute('min');
+                }
+            });
+
+            endDateInput.addEventListener('change', function() {
+                if (endDateInput.value) {
+                    startDateInput.max = endDateInput.value;
+                } else {
+                    startDateInput.removeAttribute('max');
+                }
+            });
+
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    if (startDateInput.value && endDateInput.value) {
+                        const start = new Date(startDateInput.value);
+                        const end = new Date(endDateInput.value);
+                        if (end < start) {
+                            e.preventDefault();
+                            alert('Tanggal akhir tidak boleh lebih tua dibanding tanggal mulai.');
+                        }
+                    }
+                });
+            }
+        }
+    });
+</script>
 @endsection

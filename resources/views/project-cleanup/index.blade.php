@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Data Master - Wilayah')
+@section('title', 'Pembersihan Data Proyek')
 
 @section('content')
 <div class="py-12 bg-slate-50 min-h-screen font-inter">
@@ -14,8 +14,8 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Data Master - Wilayah</h1>
-                    <p class="text-slate-500 mt-1 font-medium">Kelola wilayah (PIC Sub Bidang) dan tindakan massal untuk proyek di tiap wilayah.</p>
+                    <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Pembersihan Data Proyek</h1>
+                    <p class="text-slate-500 mt-1 font-medium">Lakukan pembersihan data proyek secara massal berdasarkan pengelompokan wilayah.</p>
                 </div>
             </div>
 
@@ -34,19 +34,10 @@
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
-                        Hapus Seluruh Proyek
+                        Hapus Seluruh Data Proyek
                     </button>
                 </form>
                 @endif
-                <form action="{{ route('projects.reset-all') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mereset SELURUH status notifikasi proyek? Ini akan menyebabkan sistem mengirim ulang notifikasi untuk semua proyek yang terlambat.')">
-                    @csrf
-                    <button type="submit" class="inline-flex items-center px-6 py-3 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-amber-200 text-white bg-amber-500 hover:bg-amber-600 transition-all transform hover:scale-[1.02] active:scale-[0.98]">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        Reset Notifikasi Seluruh Proyek
-                    </button>
-                </form>
             </div>
         </div>
 
@@ -75,10 +66,10 @@
                     <thead class="bg-slate-50/50">
                         <tr>
                             <th scope="col" class="px-8 py-5 text-left text-xs font-bold text-slate-500 uppercase tracking-widest">
-                                PIC Sub Bidang
+                                Wilayah (PIC Sub Bidang)
                             </th>
                             <th scope="col" class="px-8 py-5 text-left text-xs font-bold text-slate-500 uppercase tracking-widest">
-                                Jumlah Proyek
+                                Jumlah Proyek Terkait
                             </th>
                             <th scope="col" class="px-8 py-5 text-right text-xs font-bold text-slate-500 uppercase tracking-widest">
                                 Aksi
@@ -99,7 +90,6 @@
                                 </span>
                             </td>
                             <td class="px-8 py-5 whitespace-nowrap text-right">
-                                {{-- Dropdown per wilayah (Data Master actions) --}}
                                 <x-dropdown align="right" width="48">
                                     <x-slot name="trigger">
                                         <button class="inline-flex items-center text-sm font-bold text-slate-700 hover:text-slate-900 transition-colors px-3 py-2 rounded-xl border border-slate-100 bg-white">
@@ -108,13 +98,13 @@
                                         </button>
                                     </x-slot>
                                     <x-slot name="content">
-                                        <a href="#" onclick="openManageModal('{{ base64_encode($region->pic_sub_bidang) }}', '{{ $region->pic_sub_bidang }}', {{ $region->project_count }}); return false;" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Kelola Proyek</a>
+                                        <a href="#" onclick="openManageModal('{{ base64_encode($region->pic_sub_bidang) }}', '{{ $region->pic_sub_bidang }}', {{ $region->project_count }}); return false;" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Kelola Pembersihan</a>
                                         <a href="#" onclick="window.location.href='{{ route('projects.index', ['wilayah' => $region->pic_sub_bidang]) }}'; return false;" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Lihat Proyek</a>
                                         @if(Auth::user()->isAdmin())
-                                        <form action="{{ route('data-master.destroy', base64_encode($region->pic_sub_bidang)) }}" method="POST" onsubmit="return confirm('Hapus seluruh proyek di wilayah ini?');">
+                                        <form action="{{ route('project-cleanup.destroy', base64_encode($region->pic_sub_bidang)) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus SELURUH proyek di wilayah ini? Tindakan ini tidak dapat dibatalkan.');">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-slate-50">Hapus Wilayah</button>
+                                            <button type="submit" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-slate-50">Bersihkan Proyek Wilayah</button>
                                         </form>
                                         @endif
                                     </x-slot>
@@ -163,7 +153,7 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-xl font-extrabold text-slate-900" id="modal-title">Kelola Proyek Wilayah</h3>
+                            <h3 class="text-xl font-extrabold text-slate-900" id="modal-title">Pembersihan Proyek Wilayah</h3>
                             <p class="text-sm font-medium text-slate-500 mt-0.5" id="regionNameHeader"></p>
                         </div>
                     </div>
@@ -188,7 +178,7 @@
                         </label>
                     </div>
 
-                    {{-- Search inside modal for quick filtering by IDPA --}}
+                    {{-- Search inside modal for quick filtering --}}
                     <div class="mb-3">
                         <input type="text" id="projectSearch" placeholder="Cari IDPA atau customer..." class="w-full py-2 px-3 rounded-xl bg-slate-50 border border-slate-100 text-sm" />
                     </div>
@@ -280,7 +270,6 @@
             </label>
         `).join('');
 
-        // After rendering, update counts and ensure selectAll state
         updateSelectedCount();
     }
 
@@ -298,7 +287,7 @@
 
         regionHeader.textContent = `Wilayah: ${rawName}`;
         countLabel.textContent = `${count} Proyek`;
-        form.action = `/data-master/${encodedName}`;
+        form.action = `/project-cleanup/${encodedName}`;
 
         if (selectAll) { selectAll.checked = false; selectAll.indeterminate = false; }
         if (searchInput) { searchInput.value = ''; }
@@ -313,7 +302,7 @@
             </div>
         `;
 
-        fetch(`/data-master/${encodedName}/projects`)
+        fetch(`/project-cleanup/${encodedName}/projects`)
             .then(response => response.json())
             .then(projects => {
                 allRegionProjects = projects;
@@ -328,7 +317,6 @@
                 `;
             });
 
-        // Search handler (overwrite previous to avoid duplicate listeners)
         if (searchInput) {
             searchInput.oninput = function() {
                 const q = this.value.trim().toLowerCase();
@@ -338,7 +326,6 @@
             };
         }
 
-        // Select All handler
         if (selectAll) {
             selectAll.onchange = function() {
                 const checkboxes = document.querySelectorAll('#projectList .project-checkbox');
@@ -347,7 +334,6 @@
             };
         }
 
-        // Delegate change events from project list (works for dynamically rendered checkboxes)
         if (projectList) {
             projectList.onchange = function(e) {
                 if (e.target && e.target.classList && e.target.classList.contains('project-checkbox')) {

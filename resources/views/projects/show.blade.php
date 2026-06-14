@@ -58,7 +58,7 @@
                         </div>
                         <div class="grid grid-cols-3 gap-4">
                             <dt class="text-sm font-medium text-gray-500">Konfirmasi PTL</dt>
-                            <dd class="text-sm text-gray-900 col-span-2">{{ $project->ptl_confirmation ?? '-' }}</dd>
+                            <dd class="text-sm text-gray-900 col-span-2">{{ ($project->ptl_confirmation === '0' || empty($project->ptl_confirmation)) ? '-' : $project->ptl_confirmation }}</dd>
                         </div>
                         <div class="grid grid-cols-3 gap-4">
                             <dt class="text-sm font-medium text-gray-500">Kendala PA</dt>

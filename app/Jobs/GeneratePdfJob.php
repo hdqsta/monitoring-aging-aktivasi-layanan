@@ -29,9 +29,14 @@ class GeneratePdfJob implements ShouldQueue
         public ?int $regionId = null
     ) {}
 
+    /**
+     * EKSEKUSI UTAMA (BACKGROUND QUEUE JOB):
+     * Memproses data proyek secara asinkron untuk diekspor menjadi laporan PDF/CSV.
+     * Penjelasan Lengkap: cheatsheet_sidang.md -> Section 7 (Laporan PDF Manajer - Lapis 4)
+     */
     public function handle(Excel $excel): void
     {
-        ini_set('memory_limit', '512M');
+        ini_set('memory_limit', '512M'); // CTRL + / : Naikkan memory limit untuk mengamankan data besar
 
         $reportDownload = ReportDownload::find($this->reportDownloadId);
         if (!$reportDownload) return;
@@ -39,9 +44,11 @@ class GeneratePdfJob implements ShouldQueue
         $reportDownload->update(['status' => 'processing']);
 
         try {
-            // Hitung aging_days sekali via SQL (bukan PHP accessor per-baris)
             $today = now()->timezone('Asia/Jakarta')->toDateString();
 
+            // SARGABLE QUERY (OPTIMASI SISI DATABASE):
+            // CTRL + / : Hitung umur data (aging_days_raw) langsung di server database (MySQL DATEDIFF)
+            // agar query ter-index dengan baik dan tidak memberatkan CPU server.
             $baseQuery = Project::query()
                 ->select([
                     'projects.id', 'projects.project_number', 'projects.customer_name', 'projects.product_name',
@@ -55,7 +62,8 @@ class GeneratePdfJob implements ShouldQueue
             // COUNT di job (prevent race condition)
             $count = $baseQuery->count();
 
-            // Guard: >500 rows → CSV fallback
+            // HYBRID REPORTING STRATEGY (FALLBACK LIMIT):
+            // CTRL + / : Jika data melebihi 500 baris, otomatis dialihkan ke CSV (karena PDF rendering memakan memori tinggi).
             if ($count > 500) {
                 $format = 'csv';
                 $this->generateCsv($baseQuery, $reportDownload, $excel, $today);
@@ -91,9 +99,14 @@ class GeneratePdfJob implements ShouldQueue
         return 'Overdue';
     }
 
+    /**
+     * GENERATING PDF WITH ENGINE TUNING (OPTIMASI PERFORMA PDF):
+     * Meminimalkan hydration data Eloquent dan mematikan parser eksternal DomPDF.
+     * Penjelasan Lengkap: cheatsheet_sidang.md -> Section 7
+     */
     private function generatePdf($baseQuery, ReportDownload $reportDownload, string $today): void
     {
-        // Load hanya kolom yang dibutuhkan + eager load region & latestNote
+        // CTRL + / : Eager load relasi wilayah dan catatan progres mingguan terbaru untuk menghindari N+1 Query Problem
         $rows = $baseQuery
             ->with([
                 'region:id,name',
@@ -107,7 +120,9 @@ class GeneratePdfJob implements ShouldQueue
             'warning_days' => 30, 'critical_days' => 60, 'overdue_days' => 90,
         ];
 
-        // Pre-process data ke array biasa (cepat, tidak perlu magic accessor saat rendering)
+        // MINIMAL DATA HYDRATION:
+        // CTRL + / : Konversi koleksi objek model Eloquent yang berat ke dalam bentuk Array PHP murni.
+        // Hal ini mempercepat proses perulangan (@foreach) saat merender view HTML PDF.
         $projects = $rows->map(function ($p) use ($settings) {
             $agingDays = (int) ($p->aging_days_raw ?? 0);
             if ($p->status === 'Selesai') $agingDays = 0;
@@ -136,7 +151,10 @@ class GeneratePdfJob implements ShouldQueue
             'projects', 'total', 'overdue', 'selesai', 'rate'
         ))->render();
 
-        // dompdf options yang lebih cepat
+        // DOMPDF ENGINE TUNING (DI-SET SECARA MANUAL UNTUK MENJAGA MEMORY SERVER):
+        // 1. defaultFont: helvetica (tidak perlu download file ttf lokal/eksternal)
+        // 2. isHtml5ParserEnabled: false (menggunakan parser HTML4 yang jauh lebih cepat)
+        // 3. isRemoteEnabled: false (mencegah DomPDF mendownload stylesheet atau image eksternal via HTTP)
         $pdf = Pdf::loadHTML($html)
             ->setPaper('a4', 'landscape')
             ->setOption('defaultFont', 'helvetica')       // skip font lookup overhead
