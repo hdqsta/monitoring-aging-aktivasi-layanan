@@ -27,3 +27,5 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /etc
+/temporary-file
+/logo
