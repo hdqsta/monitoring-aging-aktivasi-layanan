@@ -66,7 +66,7 @@
                             <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
                                 <svg class="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                             </div>
-                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari IDPA, customer, produk, PTL..." class="block w-full pl-10 pr-4 py-2 bg-slate-50 border-transparent rounded-xl text-xs font-semibold text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
+                            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari IDPA, customer, produk, PTL, disposisi..." class="block w-full pl-10 pr-4 py-2 bg-slate-50 border-transparent rounded-xl text-xs font-semibold text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all">
                         </div>
                     </div>
 
@@ -110,10 +110,11 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Status RFS</label>
+                            <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Status Target</label>
                             <select name="rfs_status" class="block w-full py-2 px-3 bg-slate-50 border-transparent rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
-                                <option value="">Semua RFS</option>
+                                <option value="">Semua Target</option>
                                 <option value="terlewat" {{ request('rfs_status') == 'terlewat' ? 'selected' : '' }}>RFS Terlewat</option>
+                                <option value="overdue" {{ request('rfs_status') == 'overdue' ? 'selected' : '' }}>Aktivasi Terlewat (Overdue)</option>
                             </select>
                         </div>
                     </div>
@@ -496,27 +497,55 @@
         const checkedBoxes = document.querySelectorAll('.project-checkbox:checked');
         const ids = Array.from(checkedBoxes).map(cb => cb.value);
 
-        if (!confirm(`Apakah Anda yakin ingin menghapus ${ids.length} proyek terpilih? Tindakan ini tidak dapat dibatalkan.`)) {
-            return;
-        }
-
-        fetch('{{ route('projects.bulk-delete') }}', {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}'
-            },
-            body: JSON.stringify({ ids: ids })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                location.reload();
-            } else {
-                alert('Gagal menghapus proyek: ' + data.message);
+        Swal.fire({
+            title: 'Konfirmasi',
+            text: `Apakah Anda yakin ingin menghapus ${ids.length} proyek terpilih? Tindakan ini tidak dapat dibatalkan.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#DC2626',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch('{{ route('projects.bulk-delete') }}', {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({ ids: ids })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Berhasil',
+                            text: 'Proyek terpilih berhasil dihapus.',
+                            confirmButtonColor: '#2563EB'
+                        }).then(() => {
+                            location.reload();
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Gagal',
+                            text: 'Gagal menghapus proyek: ' + data.message,
+                            confirmButtonColor: '#2563EB'
+                        });
+                    }
+                })
+                .catch(error => {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Kesalahan',
+                        text: 'Terjadi kesalahan: ' + error,
+                        confirmButtonColor: '#2563EB'
+                    });
+                });
             }
-        })
-        .catch(error => alert('Terjadi kesalahan: ' + error));
+        });
     }
 
     function exportSelected() {

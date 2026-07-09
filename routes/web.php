@@ -67,11 +67,18 @@ Route::middleware(['auth'])->group(function () {
 
     // === Routes for Admin only (full CRUD) ===
     Route::middleware(['role:Admin'])->group(function () {
+        Route::get('/project-backup/download/{filename}', [ProjectController::class, 'downloadBackup'])->name('project-backup.download');
         // allow bulk actions (update) for project cleanup — used by modal "Hapus Terpilih"
+        Route::post('/project-cleanup/backup-all', [ProjectCleanupController::class, 'backupAll'])->name('project-cleanup.backup-all');
+        Route::post('/project-cleanup/{picSubBidang}/backup-region', [ProjectCleanupController::class, 'backupRegion'])->name('project-cleanup.backup-region');
+        Route::post('/project-cleanup/{picSubBidang}/backup-selected', [ProjectCleanupController::class, 'backupSelected'])->name('project-cleanup.backup-selected');
         Route::put('/project-cleanup/{picSubBidang}', [ProjectCleanupController::class, 'update'])->name('project-cleanup.update');
         Route::resource('project-cleanup', ProjectCleanupController::class)->except(['store', 'edit', 'create', 'show', 'update']);
         Route::get('/project-cleanup/{picSubBidang}/projects', [ProjectCleanupController::class, 'getProjects'])->name('project-cleanup.projects');
         Route::resource('users', UserController::class);
+
+        // Activity Logs (Audit Trail)
+        Route::get('/activity-logs', [\App\Http\Controllers\ActivityLogController::class, 'index'])->name('activity-logs.index');
 
         // Region Mapping (Kamus Pemetaan)
         Route::resource('region-mappings', \App\Http\Controllers\RegionMappingController::class)->only(['index', 'store', 'update']);

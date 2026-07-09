@@ -115,6 +115,8 @@ class DashboardController extends Controller
         $anomaliProjects = collect();
         $anomaliByPtl = collect();
         $targetRfsWarnings = collect();
+        $overdueRfsProjects = collect();
+        $overdueRfsByPtl = collect();
 
         if ($user->isManager()) {
             // CTRL + / : Query proyek bermasalah/anomali untuk level Manager dengan pemuatan relasi pengubah terakhir (updater)
@@ -130,7 +132,7 @@ class DashboardController extends Controller
                 ->limit(50)
                 ->get();
 
-            // CTRL + / : Kelompokkan proyek anomali per PTL untuk mempermudah pemantauan
+            // CTRL + / : Kelompokkan proyek anomali per PTL untuk mempermauan pemantauan
             $anomaliByPtl = $anomaliProjects->filter(fn($p) => !empty($p->ptl_id))
                 ->groupBy('ptl_id')
                 ->map(function ($projects) {
@@ -164,13 +166,48 @@ class DashboardController extends Controller
                 ->orderByDesc('aging_days')
                 ->limit(30)
                 ->get();
+
+            // Query proyek yang overdue (target_activation < today) atau lewat target RFS (target_rfs < today)
+            $overdueRfsProjects = Project::withAging()->with(['region', 'ptl'])
+                ->where('status', '!=', 'Selesai')
+                ->where(function ($q) use ($today) {
+                    $q->where('target_activation', '<', $today)
+                      ->orWhere('target_rfs', '<', $today);
+                })
+                ->orderByDesc('aging_days')
+                ->limit(50)
+                ->get();
+
+            // Kelompokkan proyek overdue/lewat RFS per PTL untuk eskalasi massal keterlambatan
+            $overdueRfsByPtl = $overdueRfsProjects->filter(fn($p) => !empty($p->ptl_id))
+                ->groupBy('ptl_id')
+                ->map(function ($projects) {
+                    $firstProj = $projects->first();
+                    $ptl = $firstProj->ptl;
+                    if (!$ptl) return null;
+
+                    // Generate template pesan eskalasi massal keterlambatan
+                    $projectDetails = $projects->map(fn($p) => "- IDPA #" . $p->project_number . " (" . $p->customer_name . ")")->join("\n");
+                    $waMessage = "Halo PTL " . ($ptl->name ?? 'Rekan PTL') . ",\n\nMohon periksa proyek SIMONA berikut yang terdeteksi terlambat (Overdue / Lewat RFS):\n\n" . $projectDetails . "\n\nMohon segera update progres terbaru di aplikasi. Terima kasih.";
+
+                    return [
+                        'ptl_id' => $ptl->id,
+                        'ptl_name' => $ptl->name,
+                        'ptl_email' => $ptl->email,
+                        'count' => $projects->count(),
+                        'wa_url' => "https://api.whatsapp.com/send?text=" . urlencode($waMessage),
+                    ];
+                })
+                ->filter()
+                ->sortByDesc('count')
+                ->values();
         }
 
         return view('dashboard.index', compact(
             'stats', 'oldestProjects', 'overdueProjects',
             'picSubBidangData', 'statusData', 'months', 'completionData',
             'paConstraintData', 'anomaliProjects', 'targetRfsWarnings',
-            'anomaliByPtl', 'agingSettings'
+            'anomaliByPtl', 'overdueRfsProjects', 'overdueRfsByPtl', 'agingSettings'
         ));
     }
 }

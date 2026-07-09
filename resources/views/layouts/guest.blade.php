@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
 @vite(['resources/css/app.css', 'resources/js/app.js'])
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -380,6 +381,26 @@ function togglePassword(inputId = 'password', eyeOnId = 'eye-on', eyeOffId = 'ey
     }
   }
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+    @if(session('status'))
+        Swal.fire({
+            icon: 'info',
+            title: 'Informasi',
+            text: {!! json_encode(session('status')) !!},
+            confirmButtonColor: '#1A73C8'
+        });
+    @endif
+    
+    @if(session('error'))
+        Swal.fire({
+            icon: 'error',
+            title: 'Gagal',
+            text: {!! json_encode(session('error')) !!},
+            confirmButtonColor: '#DC2626'
+        });
+    @endif
+});
 </script>
 </body>
 </html>

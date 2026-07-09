@@ -25,14 +25,7 @@
             </div>
         </div>
 
-        @if(session('success'))
-        <div class="mb-6 p-4 bg-green-50 border-l-4 border-green-500 rounded-r-xl flex items-center">
-            <svg class="h-5 w-5 text-green-500 mr-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-            </svg>
-            <span class="text-green-800 font-medium">{{ session('success') }}</span>
-        </div>
-        @endif
+
         @if($errors->any())
         <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 rounded-r-xl flex items-start">
             <svg class="h-5 w-5 text-red-500 mr-3 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
@@ -73,7 +66,7 @@
                                 <td class="px-8 py-4 whitespace-nowrap text-sm text-slate-600">{{ $log->attempt_count }} kali ditolak</td>
                                 <td class="px-8 py-4 whitespace-nowrap text-sm text-slate-500">{{ $log->last_seen_at->diffForHumans() }}</td>
                                 <td class="px-8 py-4 whitespace-nowrap text-right">
-                                    <form action="{{ route('region-mappings.store') }}" method="POST" class="inline-flex items-center gap-2" onsubmit="return confirm('Apakah Anda yakin ingin memetakan alias \'{{ $log->raw_string }}\' ke wilayah resmi ini? Tindakan ini akan meloloskan data proyek dengan nama ini pada import berikutnya.')">
+                                    <form action="{{ route('region-mappings.store') }}" method="POST" class="inline-flex items-center gap-2" data-confirm="Apakah Anda yakin ingin memetakan alias '{{ $log->raw_string }}' ke wilayah resmi ini? Tindakan ini akan meloloskan data proyek dengan nama ini pada import berikutnya.">
                                         @csrf
                                         <input type="hidden" name="raw_string" value="{{ $log->raw_string }}">
                                         <select name="region_id" class="text-sm border-slate-200 rounded-xl py-2 pl-3 pr-8 focus:ring-blue-500 focus:border-blue-500" required>
@@ -133,7 +126,7 @@
                                     </span>
                                 </td>
                                 <td class="px-8 py-4 whitespace-nowrap text-right">
-                                    <form action="{{ route('region-mappings.update', $mapping->id) }}" method="POST" class="inline-flex items-center gap-2" onsubmit="return confirm('Peringatan: Pembaruan ini akan secara otomatis memindahkan SELURUH PROYEK lama yang sebelumnya diimpor menggunakan teks ini ke wilayah yang baru. Apakah Anda yakin?')">
+                                    <form action="{{ route('region-mappings.update', $mapping->id) }}" method="POST" class="inline-flex items-center gap-2" data-confirm="Peringatan: Pembaruan ini akan secara otomatis memindahkan SELURUH PROYEK lama yang sebelumnya diimpor menggunakan teks ini ke wilayah yang baru. Apakah Anda yakin?">
                                         @csrf
                                         @method('PUT')
                                         <select name="region_id" class="text-sm border-slate-200 rounded-xl py-2 pl-3 pr-8 focus:ring-amber-500 focus:border-amber-500">

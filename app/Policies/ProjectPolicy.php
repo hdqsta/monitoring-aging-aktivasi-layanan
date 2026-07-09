@@ -6,8 +6,8 @@ use App\Models\Project;
 use App\Models\User;
 
 // =========================================================================
-// CHEATSHEET SIDANG - OTORISASI GEOFENCING (POLICIES)
-// Dokumen Panduan: cheatsheet_sidang.md -> Section 4 (Geofencing Otorisasi)
+// OTORISASI GEOFENCING (POLICIES)
+// Dokumen Panduan:  -> Section 4 (Geofencing Otorisasi)
 // =========================================================================
 class ProjectPolicy
 {
@@ -33,9 +33,10 @@ class ProjectPolicy
             return true;
         }
 
-        // CTRL + / : Terapkan Geofencing untuk role PTL. User region_id harus sama dengan region_id Proyek.
+        // CTRL + / : Terapkan Geofencing untuk role PTL. User harus menjadi PTL proyek tersebut.
         if ($user->isPTL()) {
-            return $user->region_id === $project->region_id;
+            return $project->ptl_id === $user->id || 
+                   ($project->ptl_disposition && strtolower(trim($project->ptl_disposition)) === strtolower(trim($user->name)));
         }
 
         return false;
@@ -62,9 +63,10 @@ class ProjectPolicy
             return true;
         }
 
-        // CTRL + / : Terapkan Geofencing edit. PTL hanya bisa mengedit proyek di wilayahnya sendiri.
+        // CTRL + / : Terapkan Geofencing edit. PTL hanya bisa mengedit proyek yang ditugaskan ke PTL ini.
         if ($user->isPTL()) {
-            return $user->region_id === $project->region_id;
+            return $project->ptl_id === $user->id || 
+                   ($project->ptl_disposition && strtolower(trim($project->ptl_disposition)) === strtolower(trim($user->name)));
         }
 
         return false;

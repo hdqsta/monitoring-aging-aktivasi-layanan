@@ -5,11 +5,19 @@
 @section('content')
 <div class="py-12 bg-slate-50 min-h-screen"
      x-data="{
-        openModal: false,
-        editModal: false,
-        userRole: '',
-        editUserRole: '',
-        editUser: {},
+        openModal: {{ $errors->any() && !old('_method') ? 'true' : 'false' }},
+        editModal: {{ $errors->any() && old('_method') === 'PUT' ? 'true' : 'false' }},
+        userRole: '{{ old('role', '') }}',
+        editUserRole: '{{ old('role', '') }}',
+        editUser: {
+            id: '{{ old('id', '') }}',
+            name: '{{ old('name', '') }}',
+            email: '{{ old('email', '') }}',
+            role: '{{ old('role', '') }}',
+            ptl_name: '{{ old('ptl_name', '') }}',
+            kpnode: '{{ old('kpnode', '') }}',
+            region_id: '{{ old('region_id', '') }}'
+        },
         openEdit(user) {
             this.editUser = user;
             this.editUserRole = user.role;
@@ -32,15 +40,16 @@
             </button>
         </div>
 
-        @if(session('success'))
-        <div class="mb-6 p-4 bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 rounded-r-lg shadow-sm font-semibold text-sm">
-            {{ session('success') }}
-        </div>
-        @endif
 
-        @if(session('error'))
+
+        @if($errors->any())
         <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-r-lg shadow-sm font-semibold text-sm">
-            {{ session('error') }}
+            <div class="font-bold mb-1">Terjadi kesalahan validasi:</div>
+            <ul class="list-disc pl-5 space-y-1">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
         @endif
 
@@ -120,7 +129,7 @@
                                     </button>
 
                                     {{-- Delete Button --}}
-                                    <form action="{{ route('users.destroy', $user) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna ini?')">
+                                    <form action="{{ route('users.destroy', $user) }}" method="POST" data-confirm="Apakah Anda yakin ingin menghapus pengguna ini?">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors duration-200" title="Hapus Pengguna">
@@ -183,35 +192,47 @@
 
                     <div>
                         <label for="name" class="block text-sm font-bold text-slate-700 mb-1">Nama Lengkap</label>
-                        <input type="text" name="name" id="name" required
-                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                        <input type="text" name="name" id="name" required value="{{ old('name') }}"
+                               class="w-full px-4 py-2 bg-slate-50 border @error('name') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                                placeholder="Masukkan nama lengkap">
+                        @error('name')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
                         <label for="email" class="block text-sm font-bold text-slate-700 mb-1">Email</label>
-                        <input type="email" name="email" id="email" required
-                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                        <input type="email" name="email" id="email" required value="{{ old('email') }}"
+                               class="w-full px-4 py-2 bg-slate-50 border @error('email') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                                placeholder="nama@email.com">
+                        @error('email')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
                         <label for="password" class="block text-sm font-bold text-slate-700 mb-1">Password</label>
                         <input type="password" name="password" id="password" required
-                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                               class="w-full px-4 py-2 bg-slate-50 border @error('password') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                                placeholder="••••••••">
+                        @error('password')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
                         <label for="role" class="block text-sm font-bold text-slate-700 mb-1">Peranan (Role)</label>
                         <select name="role" id="role" required x-model="userRole"
-                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                                class="w-full px-4 py-2 bg-slate-50 border @error('role') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
                             <option value="">Pilih Role</option>
                             <option value="Admin">Admin</option>
                             <option value="Officer">Officer</option>
                             <option value="Manager">Manager</option>
                             <option value="PTL">PTL</option>
                         </select>
+                        @error('role')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div x-show="userRole === 'Officer'"
@@ -220,12 +241,15 @@
                          x-transition:enter-end="opacity-100 translate-y-0">
                         <label class="block text-sm font-bold text-slate-700 mb-1">Wilayah (Region)</label>
                         <select name="region_id"
-                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                                class="w-full px-4 py-2 bg-slate-50 border @error('region_id') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
                             <option value="">- Pilih Wilayah -</option>
                             @foreach($regions as $region)
-                            <option value="{{ $region->id }}">{{ $region->name }}</option>
+                            <option value="{{ $region->id }}" {{ old('region_id') == $region->id ? 'selected' : '' }}>{{ $region->name }}</option>
                             @endforeach
                         </select>
+                        @error('region_id')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div x-show="userRole === 'PTL'"
@@ -234,12 +258,15 @@
                          x-transition:enter-end="opacity-100 translate-y-0">
                         <label for="ptl_name" class="block text-sm font-bold text-slate-700 mb-1">Nama PTL</label>
                         <select name="ptl_name" id="ptl_name"
-                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                                class="w-full px-4 py-2 bg-slate-50 border @error('ptl_name') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
                             <option value="">- Pilih Nama PTL -</option>
                             @foreach($ptlNames as $name)
-                            <option value="{{ $name }}">{{ $name }}</option>
+                            <option value="{{ $name }}" {{ old('ptl_name') == $name ? 'selected' : '' }}>{{ $name }}</option>
                             @endforeach
                         </select>
+                        @error('ptl_name')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div x-show="userRole === 'PTL'"
@@ -248,12 +275,15 @@
                          x-transition:enter-end="opacity-100 translate-y-0">
                         <label for="kpnode" class="block text-sm font-bold text-slate-700 mb-1">KPNODE (Wilayah Isolasi)</label>
                         <select name="kpnode" id="kpnode"
-                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                                class="w-full px-4 py-2 bg-slate-50 border @error('kpnode') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
                             <option value="">- Pilih KPNODE -</option>
                             @foreach($kpnodeOptions as $kpnode)
-                            <option value="{{ $kpnode }}">{{ $kpnode }}</option>
+                            <option value="{{ $kpnode }}" {{ old('kpnode') == $kpnode ? 'selected' : '' }}>{{ $kpnode }}</option>
                             @endforeach
                         </select>
+                        @error('kpnode')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                         <p class="mt-1 text-xs text-slate-400">Data KPNODE diambil dari kolom PIC Sub Bidang di data proyek.</p>
                     </div>
 
@@ -311,19 +341,26 @@
                 <form :action="`{{ url('/users') }}/${editUser.id}`" method="POST" class="space-y-5">
                     @csrf
                     @method('PUT')
+                    <input type="hidden" name="id" :value="editUser.id">
 
                     <div>
                         <label class="block text-sm font-bold text-slate-700 mb-1">Nama Lengkap</label>
                         <input type="text" name="name" :value="editUser.name" required
-                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                               class="w-full px-4 py-2 bg-slate-50 border @error('name') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                                placeholder="Masukkan nama lengkap">
+                        @error('name')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
                         <label class="block text-sm font-bold text-slate-700 mb-1">Email</label>
                         <input type="email" name="email" :value="editUser.email" required
-                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                               class="w-full px-4 py-2 bg-slate-50 border @error('email') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                                placeholder="nama@email.com">
+                        @error('email')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
@@ -332,19 +369,25 @@
                             <span class="text-slate-400 font-normal text-xs">(Kosongkan jika tidak ingin diubah)</span>
                         </label>
                         <input type="password" name="password"
-                               class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                               class="w-full px-4 py-2 bg-slate-50 border @error('password') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
                                placeholder="••••••••">
+                        @error('password')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div>
                         <label class="block text-sm font-bold text-slate-700 mb-1">Peranan (Role)</label>
                         <select name="role" x-model="editUserRole" required
-                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                                class="w-full px-4 py-2 bg-slate-50 border @error('role') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
                             <option value="Admin">Admin</option>
                             <option value="Officer">Officer</option>
                             <option value="Manager">Manager</option>
                             <option value="PTL">PTL</option>
                         </select>
+                        @error('role')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <!-- Officer: Region -->
@@ -354,12 +397,15 @@
                          x-transition:enter-end="opacity-100 translate-y-0">
                         <label class="block text-sm font-bold text-slate-700 mb-1">Wilayah (Region)</label>
                         <select name="region_id"
-                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                                class="w-full px-4 py-2 bg-slate-50 border @error('region_id') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
                             <option value="">- Pilih Wilayah -</option>
                             @foreach($regions as $region)
                             <option value="{{ $region->id }}" :selected="editUser.region_id == '{{ $region->id }}'">{{ $region->name }}</option>
                             @endforeach
                         </select>
+                        @error('region_id')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <!-- PTL: Nama PTL -->
@@ -369,12 +415,15 @@
                          x-transition:enter-end="opacity-100 translate-y-0">
                         <label class="block text-sm font-bold text-slate-700 mb-1">Nama PTL</label>
                         <select name="ptl_name"
-                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                                class="w-full px-4 py-2 bg-slate-50 border @error('ptl_name') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
                             <option value="">- Pilih Nama PTL -</option>
                             @foreach($ptlNames as $name)
                             <option value="{{ $name }}" :selected="editUser.ptl_name === '{{ addslashes($name) }}'">{{ $name }}</option>
                             @endforeach
                         </select>
+                        @error('ptl_name')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <!-- PTL: KPNODE -->
@@ -384,12 +433,15 @@
                          x-transition:enter-end="opacity-100 translate-y-0">
                         <label class="block text-sm font-bold text-slate-700 mb-1">KPNODE (Wilayah Isolasi)</label>
                         <select name="kpnode"
-                                class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
+                                class="w-full px-4 py-2 bg-slate-50 border @error('kpnode') border-red-500 @else border-slate-200 @enderror rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all cursor-pointer">
                             <option value="">- Pilih KPNODE -</option>
                             @foreach($kpnodeOptions as $kpnode)
                             <option value="{{ $kpnode }}" :selected="editUser.kpnode === '{{ $kpnode }}'">{{ $kpnode }}</option>
                             @endforeach
                         </select>
+                        @error('kpnode')
+                            <p class="mt-1 text-xs text-red-600 font-semibold">{{ $message }}</p>
+                        @enderror
                         <p class="mt-1 text-xs text-slate-400">Data KPNODE diambil dari kolom PIC Sub Bidang di data proyek.</p>
                     </div>
 

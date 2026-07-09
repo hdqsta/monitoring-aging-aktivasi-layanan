@@ -27,37 +27,31 @@
                     </svg>
                     Kamus Pemetaan
                 </a>
-                <form action="{{ route('projects.delete-all') }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus SELURUH data proyek di semua wilayah? Tindakan ini tidak dapat dibatalkan.') && confirm('KONFIRMASI TERAKHIR: Anda akan menghapus semua data. Lanjutkan?')">
+                <form id="backupAllForm" action="{{ route('project-cleanup.backup-all') }}" method="POST" class="inline-block">
+                    @csrf
+                    <button type="submit" class="inline-flex items-center px-6 py-3 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-blue-200 text-white bg-blue-600 hover:bg-blue-700 transition-all transform hover:scale-[1.02] active:scale-[0.98]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Backup Seluruh Proyek
+                    </button>
+                </form>
+                <form id="deleteAllForm" action="{{ route('projects.delete-all') }}" method="POST" class="inline-block">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="inline-flex items-center px-6 py-3 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-red-200 text-white bg-red-600 hover:bg-red-700 transition-all transform hover:scale-[1.02] active:scale-[0.98]">
+                    <input type="hidden" name="backup" id="deleteAllBackup" value="0">
+                    <button type="button" onclick="confirmDeleteAll()" class="inline-flex items-center px-6 py-3 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-red-200 text-white bg-red-600 hover:bg-red-700 transition-all transform hover:scale-[1.02] active:scale-[0.98]">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                         </svg>
-                        Hapus Seluruh Data Proyek
+                        Hapus Seluruh Proyek
                     </button>
                 </form>
                 @endif
             </div>
         </div>
 
-        @if(session('success'))
-        <div class="mb-6 p-4 bg-green-50 border-l-4 border-green-500 rounded-r-xl flex items-center">
-            <svg class="h-5 w-5 text-green-500 mr-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
-            </svg>
-            <span class="text-green-800 font-medium">{{ session('success') }}</span>
-        </div>
-        @endif
 
-        @if(session('error'))
-        <div class="mb-6 p-4 bg-red-50 border-l-4 border-red-500 rounded-r-xl flex items-center">
-            <svg class="h-5 w-5 text-red-500 mr-3" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
-            </svg>
-            <span class="text-red-800 font-medium">{{ session('error') }}</span>
-        </div>
-        @endif
 
         <!-- Region List Container -->
         <div class="bg-white rounded-[24px] shadow-sm border border-slate-100 overflow-hidden">
@@ -101,10 +95,15 @@
                                         <a href="#" onclick="openManageModal('{{ base64_encode($region->pic_sub_bidang) }}', '{{ $region->pic_sub_bidang }}', {{ $region->project_count }}); return false;" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Kelola Pembersihan</a>
                                         <a href="#" onclick="window.location.href='{{ route('projects.index', ['wilayah' => $region->pic_sub_bidang]) }}'; return false;" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Lihat Proyek</a>
                                         @if(Auth::user()->isAdmin())
-                                        <form action="{{ route('project-cleanup.destroy', base64_encode($region->pic_sub_bidang)) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus SELURUH proyek di wilayah ini? Tindakan ini tidak dapat dibatalkan.');">
+                                        <form action="{{ route('project-cleanup.backup-region', base64_encode($region->pic_sub_bidang)) }}" method="POST" class="inline-block w-full">
+                                            @csrf
+                                            <button type="submit" class="w-full text-left px-4 py-2 text-sm text-blue-600 hover:bg-slate-50">Backup Proyek Wilayah</button>
+                                        </form>
+                                        <form action="{{ route('project-cleanup.destroy', base64_encode($region->pic_sub_bidang)) }}" method="POST" class="destroy-region-form inline-block w-full">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-slate-50">Bersihkan Proyek Wilayah</button>
+                                            <input type="hidden" name="backup" value="0" class="destroy-region-backup">
+                                            <button type="button" onclick="confirmDestroyRegion(this, '{{ $region->pic_sub_bidang }}')" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-slate-50">Hapus Proyek Wilayah</button>
                                         </form>
                                         @endif
                                     </x-slot>
@@ -185,7 +184,8 @@
 
                     <form id="deleteForm" method="POST">
                         @csrf
-                        @method('PUT')
+                        <input type="hidden" name="_method" id="formMethod" value="PUT">
+                        <input type="hidden" name="backup" id="deleteSelectedBackup" value="0">
                         <div id="projectList" class="bg-slate-50/50 rounded-2xl border border-slate-100 divide-y divide-slate-100 max-h-[350px] overflow-y-auto px-4 py-2 scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent">
                             <!-- Projects will be loaded here via JS -->
                             <div class="flex items-center justify-center py-12">
@@ -201,14 +201,24 @@
 
             <div class="bg-slate-50/50 px-8 py-6 flex flex-col sm:flex-row-reverse gap-3 border-t border-slate-100">
                 <button 
-                    type="submit" 
-                    form="deleteForm"
+                    type="button" 
+                    onclick="confirmDeleteSelected()"
                     class="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-red-200 text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all transform hover:scale-[1.02] active:scale-[0.98]"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
                     Hapus Terpilih
+                </button>
+                <button 
+                    type="button" 
+                    onclick="submitBackupSelected()"
+                    class="w-full sm:w-auto inline-flex justify-center items-center px-6 py-3 border border-transparent text-sm font-bold rounded-2xl shadow-lg shadow-blue-200 text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all transform hover:scale-[1.02] active:scale-[0.98]"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Backup Terpilih
                 </button>
                 <button 
                     type="button" 
@@ -341,6 +351,127 @@
                 }
             };
         }
+    }
+
+    function confirmDeleteAll() {
+        const form = document.getElementById('deleteAllForm');
+        
+        Swal.fire({
+            title: 'Hapus Seluruh Data Proyek',
+            text: 'Apakah Anda yakin ingin menghapus SELURUH data proyek di semua wilayah? Tindakan ini tidak dapat dibatalkan.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#DC2626',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Ya, Hapus Semua!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Secondary check for all deletion
+                Swal.fire({
+                    title: 'Konfirmasi Terakhir',
+                    text: 'KONFIRMASI TERAKHIR: Anda akan menghapus semua data. Tindakan ini tidak dapat dibatalkan. Lanjutkan?',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#DC2626',
+                    cancelButtonColor: '#6B7280',
+                    confirmButtonText: 'Ya, Hapus Permanen',
+                    cancelButtonText: 'Batal'
+                }).then((secondResult) => {
+                    if (secondResult.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            }
+        });
+    }
+
+    function confirmDestroyRegion(button, regionName) {
+        const form = button.closest('.destroy-region-form');
+        
+        Swal.fire({
+            title: 'Hapus Proyek Wilayah',
+            text: `Apakah Anda yakin ingin menghapus seluruh proyek di wilayah "${regionName}"? Tindakan ini tidak dapat dibatalkan.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#DC2626',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Ya, Hapus Wilayah!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                form.submit();
+            }
+        });
+    }
+
+    function confirmDeleteSelected() {
+        const form = document.getElementById('deleteForm');
+        const checkedCount = form.querySelectorAll('.project-checkbox:checked').length;
+        
+        if (checkedCount === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Tidak Ada Pilihan',
+                text: 'Pilih setidaknya satu proyek untuk dihapus.',
+                confirmButtonColor: '#2563EB'
+            });
+            return;
+        }
+
+        // Reset action and method just in case
+        const actionParts = form.action.split('/backup-selected');
+        form.action = actionParts[0];
+        
+        const methodInput = document.getElementById('formMethod');
+        if (methodInput) {
+            methodInput.value = 'PUT';
+        }
+
+        Swal.fire({
+            title: 'Hapus Proyek Terpilih',
+            text: `Apakah Anda yakin ingin menghapus ${checkedCount} proyek terpilih? Tindakan ini tidak dapat dibatalkan.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#DC2626',
+            cancelButtonColor: '#6B7280',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const backupInput = document.getElementById('deleteSelectedBackup');
+                if (backupInput) {
+                    backupInput.value = '0';
+                }
+                form.submit();
+            }
+        });
+    }
+
+    function submitBackupSelected() {
+        const form = document.getElementById('deleteForm');
+        const checkedCount = form.querySelectorAll('.project-checkbox:checked').length;
+        
+        if (checkedCount === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Tidak Ada Pilihan',
+                text: 'Pilih setidaknya satu proyek untuk dibackup.',
+                confirmButtonColor: '#2563EB'
+            });
+            return;
+        }
+
+        // Redirect to backup-selected endpoint
+        const actionParts = form.action.split('/backup-selected');
+        form.action = actionParts[0] + '/backup-selected';
+        
+        const methodInput = document.getElementById('formMethod');
+        if (methodInput) {
+            methodInput.value = 'POST';
+        }
+
+        form.submit();
     }
 
     function closeModal() {

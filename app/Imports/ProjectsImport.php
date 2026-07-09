@@ -40,11 +40,13 @@ class ProjectsImport implements ToModel, WithHeadingRow
     ];
 
     private string $action;
+    private array $decisions = [];
     private array $errors = [];
 
-    public function __construct(string $action = 'update')
+    public function __construct(string $action = 'update', array $decisions = [])
     {
         $this->action = $action;
+        $this->decisions = $decisions;
     }
 
     public function getErrors(): array
@@ -77,21 +79,21 @@ class ProjectsImport implements ToModel, WithHeadingRow
         $row = $normalizedRow;
 
         // PROTEKSI VALIDASI PANJANG KARAKTER (SCHEMA ENFORCEMENT):
-        // CTRL + / : IDPA wajib presisi (ID unik proyek) dan tidak boleh di-truncate. Jika > 50 karakter, SKIP baris data.
+        // CTRL + / : IDPA wajib presisi (ID unik proyek) dan tidak boleh di-truncate. Jika > 30 karakter, SKIP baris data.
         $idpaRaw = isset($row['idpa']) && !empty($row['idpa']) && $row['idpa'] !== '----' ? trim($row['idpa']) : null;
-        if ($idpaRaw && strlen($idpaRaw) > 50) {
-            $this->errors[] = "Baris dilewati: IDPA '{$idpaRaw}' melebihi batas 50 karakter (Integritas Pengenal Wajib Terjaga).";
-            Log::warning("IMPORT SKIP: IDPA '{$idpaRaw}' exceeded 50 chars.");
+        if ($idpaRaw && strlen($idpaRaw) > 30) {
+            $this->errors[] = "Baris dilewati: IDPA '{$idpaRaw}' melebihi batas 30 karakter (Integritas Pengenal Wajib Terjaga).";
+            Log::warning("IMPORT SKIP: IDPA '{$idpaRaw}' exceeded 30 chars.");
             return null; // SKIP ROW
         }
         $projectNumber = $idpaRaw;
 
-        // CTRL + / : PIC Sub Bidang dibatasi maksimal 150 karakter. Jika lebih, SKIP baris data demi keamanan buffer.
+        // CTRL + / : PIC Sub Bidang dibatasi maksimal 80 karakter. Jika lebih, SKIP baris data demi keamanan buffer.
         $picSubBidangRaw = $row['picsubbidang'] ?? null;
         if (!empty($picSubBidangRaw)) {
-            if (strlen(trim($picSubBidangRaw)) > 150) {
-                $this->errors[] = "Baris dilewati: Wilayah / PIC Sub Bidang '{$picSubBidangRaw}' untuk IDPA '{$projectNumber}' melebihi batas 150 karakter.";
-                Log::warning("IMPORT SKIP: PIC Sub Bidang exceeded 150 chars for IDPA '{$projectNumber}'.");
+            if (strlen(trim($picSubBidangRaw)) > 80) {
+                $this->errors[] = "Baris dilewati: Wilayah / PIC Sub Bidang '{$picSubBidangRaw}' untuk IDPA '{$projectNumber}' melebihi batas 80 karakter.";
+                Log::warning("IMPORT SKIP: PIC Sub Bidang exceeded 80 chars for IDPA '{$projectNumber}'.");
                 return null; // SKIP ROW
             }
         }
@@ -102,9 +104,9 @@ class ProjectsImport implements ToModel, WithHeadingRow
             $customerName = null;
         } else {
             $customerName = trim($customerName);
-            if (strlen($customerName) > 150) {
-                $customerNameTruncated = substr($customerName, 0, 150);
-                $this->errors[] = "Pemberitahuan: Nama Customer untuk IDPA '{$projectNumber}' disesuaikan (melebihi 150 karakter).";
+            if (strlen($customerName) > 100) {
+                $customerNameTruncated = substr($customerName, 0, 100);
+                $this->errors[] = "Pemberitahuan: Nama Customer untuk IDPA '{$projectNumber}' disesuaikan (melebihi 100 karakter).";
                 $customerName = $customerNameTruncated;
             }
         }
@@ -112,9 +114,9 @@ class ProjectsImport implements ToModel, WithHeadingRow
         $productName = $row['namaproduk'] ?? null;
         if ($productName) {
             $productName = trim($productName);
-            if (strlen($productName) > 100) {
-                $productNameTruncated = substr($productName, 0, 100);
-                $this->errors[] = "Pemberitahuan: Nama Produk untuk IDPA '{$projectNumber}' disesuaikan (melebihi 100 karakter).";
+            if (strlen($productName) > 70) {
+                $productNameTruncated = substr($productName, 0, 70);
+                $this->errors[] = "Pemberitahuan: Nama Produk untuk IDPA '{$projectNumber}' disesuaikan (melebihi 70 karakter).";
                 $productName = $productNameTruncated;
             }
         }
@@ -137,9 +139,9 @@ class ProjectsImport implements ToModel, WithHeadingRow
         $mutationType = $row['jenismutasi'] ?? null;
         if ($mutationType) {
             $mutationType = trim($mutationType);
-            if (strlen($mutationType) > 50) {
-                $mutationTypeTruncated = substr($mutationType, 0, 50);
-                $this->errors[] = "Pemberitahuan: Jenis Mutasi untuk IDPA '{$projectNumber}' disesuaikan (melebihi 50 karakter).";
+            if (strlen($mutationType) > 25) {
+                $mutationTypeTruncated = substr($mutationType, 0, 25);
+                $this->errors[] = "Pemberitahuan: Jenis Mutasi untuk IDPA '{$projectNumber}' disesuaikan (melebihi 25 karakter).";
                 $mutationType = $mutationTypeTruncated;
             }
         }
@@ -159,9 +161,9 @@ class ProjectsImport implements ToModel, WithHeadingRow
         $ptlNameRaw = $row['namaptl'] ?? null;
         if ($ptlNameRaw) {
             $ptlNameRaw = trim($ptlNameRaw);
-            if (strlen($ptlNameRaw) > 100) {
-                $ptlNameTruncated = substr($ptlNameRaw, 0, 100);
-                $this->errors[] = "Pemberitahuan: Nama PTL '{$ptlNameRaw}' disesuaikan (melebihi 100 karakter).";
+            if (strlen($ptlNameRaw) > 70) {
+                $ptlNameTruncated = substr($ptlNameRaw, 0, 70);
+                $this->errors[] = "Pemberitahuan: Nama PTL '{$ptlNameRaw}' disesuaikan (melebihi 70 karakter).";
                 $ptlNameRaw = $ptlNameTruncated;
             }
         }
@@ -184,7 +186,7 @@ class ProjectsImport implements ToModel, WithHeadingRow
         
         // New columns for status logic
         $installationStatus = $row['statusinstalasikorporat'] ?? null;
-        $globalConstraint = $row['kendalaglobal'] ?? null;
+        $globalConstraint = $row['kendala_global'] ?? $row['kendalaglobal'] ?? null;
         $provisioningDate = $this->parseDate($row['tanggalprovisioning'] ?? null, $createdYear);
 
         // Skip rows without IDPA or customer name
@@ -251,18 +253,19 @@ class ProjectsImport implements ToModel, WithHeadingRow
         // dengan password default (enkripsi Hash nama PTL) dan region_id sesuai baris data tersebut.
         // Penjelasan Lengkap: cheatsheet_sidang.md -> Section 8 (Auto-Provisioning PTL)
         $ptlId = null;
-        if (!empty($ptlNameRaw)) {
-            $user = User::whereRaw('LOWER(TRIM(name)) = LOWER(TRIM(?))', [$ptlNameRaw])->first();
+        $ptlNameForResolve = !empty($ptlNameRaw) ? $ptlNameRaw : (!empty($ptlDisposition) ? $ptlDisposition : null);
+        if (!empty($ptlNameForResolve)) {
+            $user = User::whereRaw('LOWER(TRIM(name)) = LOWER(TRIM(?))', [$ptlNameForResolve])->first();
             if (!$user) {
                 // Auto-create PTL User
                 $user = User::create([
-                    'name' => trim($ptlNameRaw),
-                    'email' => strtolower(str_replace(' ', '.', trim($ptlNameRaw))) . rand(10,99) . '@iconpln.co.id',
-                    'password' => \Illuminate\Support\Facades\Hash::make(trim($ptlNameRaw)),
+                    'name' => trim($ptlNameForResolve),
+                    'email' => strtolower(str_replace(' ', '.', trim($ptlNameForResolve))) . rand(10,99) . '@iconpln.co.id',
+                    'password' => \Illuminate\Support\Facades\Hash::make(trim($ptlNameForResolve)),
                     'role' => 'PTL',
                     'region_id' => $regionId,
                 ]);
-                Log::info('AUTO-CREATED PTL: ' . $ptlNameRaw);
+                Log::info('AUTO-CREATED PTL: ' . $ptlNameForResolve);
             }
             $ptlId = $user->id;
         }
@@ -311,8 +314,11 @@ class ProjectsImport implements ToModel, WithHeadingRow
         $existingProject = Project::where('project_number', $projectNumber)->first();
 
         if ($existingProject) {
+            // Determine the specific action for this project
+            $rowAction = $this->decisions[$projectNumber] ?? $this->action;
+
             // If action is 'skip', don't update existing records
-            if ($this->action === 'skip') {
+            if ($rowAction === 'skip') {
                 Log::info('IMPORT SKIP (duplicate): ' . $projectNumber);
                 return null;
             }
@@ -337,15 +343,30 @@ class ProjectsImport implements ToModel, WithHeadingRow
                 'installation_status' => $installationStatus,
             ]);
 
-            // Simpan note weekly ke table note_weeklies jika ada data dari Excel
+            // Simpan note weekly ke table note_weeklies jika ada data baru/berbeda dari Excel
             if ($noteWeeklyKendala || $noteWeeklyProgress) {
-                NoteWeekly::create([
-                    'project_id' => $existingProject->id,
-                    'user_id'    => auth()->id() ?? 1,
-                    'kendala'    => $noteWeeklyKendala  ?? 'Tidak Ada Kendala',
-                    'progress'   => $noteWeeklyProgress ?? '-',
-                ]);
-                Log::info('NoteWeekly created (update) for: ' . $projectNumber);
+                $newKendala = $noteWeeklyKendala ?? 'Tidak Ada Kendala';
+                $newProgress = $noteWeeklyProgress ?? '-';
+
+                $latestNote = $existingProject->noteWeeklies()->orderByDesc('created_at')->first();
+                $shouldCreateNote = true;
+                if ($latestNote) {
+                    $isKendalaSame = strtolower(trim((string)$latestNote->kendala)) === strtolower(trim((string)$newKendala));
+                    $isProgressSame = strtolower(trim((string)$latestNote->progress)) === strtolower(trim((string)$newProgress));
+                    if ($isKendalaSame && $isProgressSame) {
+                        $shouldCreateNote = false;
+                    }
+                }
+
+                if ($shouldCreateNote) {
+                    NoteWeekly::create([
+                        'project_id' => $existingProject->id,
+                        'user_id'    => auth()->id() ?? 1,
+                        'kendala'    => $newKendala,
+                        'progress'   => $newProgress,
+                    ]);
+                    Log::info('NoteWeekly created (update) for: ' . $projectNumber);
+                }
             }
 
             Log::info('Updated project: ' . $projectNumber);
@@ -500,18 +521,18 @@ class ProjectsImport implements ToModel, WithHeadingRow
         $paConstraint = trim($paConstraint ?? '');
 
         // 1. Logika SELESAI
-        // statusInstalasiKorporat = DONE AND statusPA = READY TO BILL AND tanggalProvisioning terisi
-        if ($installationStatus === 'DONE' && $paStatus === 'READY TO BILL' && !empty($provisioningDate)) {
+        // statusInstalasiKorporat = DONE atau BAI AND statusPA = READY TO BILL AND tanggalProvisioning terisi
+        if (in_array($installationStatus, ['DONE', 'BAI']) && $paStatus === 'READY TO BILL' && !empty($provisioningDate)) {
             return 'Selesai';
         }
 
         // 2. Logika TERKENDALA
         // kendala_pa ≠ '00 Tidak Ada Kendala' OR Kendala Global ≠ '00-Tidak ada Kendala'
-        // AND statusInstalasiKorporat bukan DONE dan bukan CANCEL
+        // AND statusInstalasiKorporat bukan DONE, BAI, dan CANCEL
         $hasConstraint = ($paConstraint !== '' && $paConstraint !== '00 Tidak Ada Kendala') ||
                         ($globalConstraint !== '' && $globalConstraint !== '00-Tidak ada Kendala');
 
-        if ($hasConstraint && $installationStatus !== 'DONE' && $installationStatus !== 'CANCEL') {
+        if ($hasConstraint && !in_array($installationStatus, ['DONE', 'BAI', 'CANCEL'])) {
             return 'Terkendala';
         }
 

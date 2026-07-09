@@ -90,7 +90,7 @@
     <button type="submit" class="btn-signin">Sign In</button>
   </form>
 
-  <div class="divider"><span>Info Akun</span></div>
+  <!-- <div class="divider"><span>Info Akun</span></div>
 
   <div class="demo-box">
     <div class="demo-title">Akun Demo</div>
@@ -118,7 +118,7 @@
       <br>
       Password ptl: <code>NAMA MEREKA (CAPSLOCK BERDASARKAN IMPORT EXCEL)</code>
     </div>
-  </div>
+  </div> -->
 
   <p class="help-note">
     Hubungi <a href="mailto:it-support@iconplus.co.id">it-support@iconplus.co.id</a> untuk akun

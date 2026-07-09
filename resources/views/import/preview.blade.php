@@ -3,7 +3,13 @@
 @section('title', 'Preview Data Import')
 
 @section('content')
-<div class="py-12 bg-slate-50 min-h-screen font-inter">
+<div class="py-12 bg-slate-50 min-h-screen font-inter" 
+     x-data="{ 
+         action: 'update', 
+         filterTab: 'all', 
+         individualDecisions: {{ json_encode(array_fill_keys(array_filter(array_column(array_filter($previewRows, fn($r) => (bool)($r['is_duplicate'] ?? false)), 'idpa')), 'update')) }} 
+     }"
+     x-init="$watch('action', val => { Object.keys(individualDecisions).forEach(k => individualDecisions[k] = val) })">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <!-- Header -->
         <div class="mb-8 flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
@@ -29,9 +35,9 @@
                     </svg>
                 </div>
                 <div class="ml-4">
-                    <h3 class="text-lg font-bold text-yellow-800">Duplikasi Data Terdeteksi</h3>
+                    <h3 class="text-lg font-bold text-yellow-800">Perbedaan Data Duplikat Terdeteksi</h3>
                     <p class="mt-1 text-sm text-yellow-700 leading-relaxed">
-                        Kami menemukan <strong>{{ $existingCount }} proyek</strong> yang sudah ada di database. Silakan pilih bagaimana sistem harus menangani data yang tumpang tindih ini pada konfigurasi di bawah.
+                        Kami menemukan <strong>{{ $existingCount }} proyek</strong> yang memiliki perbedaan data dengan database. Silakan pilih bagaimana sistem harus menangani data yang tumpang tindih ini pada konfigurasi di bawah.
                     </p>
                 </div>
             </div>
@@ -54,14 +60,14 @@
                                 <label class="block text-sm font-bold text-slate-700 mb-4 uppercase tracking-wider">Aksi untuk Data Duplikat</label>
                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <label class="relative flex items-center p-4 bg-white border border-slate-200 rounded-lg cursor-pointer hover:border-blue-300 transition-all">
-                                        <input type="radio" name="action" value="update" class="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500" checked>
+                                        <input type="radio" name="action" value="update" x-model="action" class="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500">
                                         <div class="ml-3">
                                             <span class="block text-sm font-bold text-slate-900">Update Data</span>
                                             <span class="block text-xs text-slate-500">Perbarui informasi pada data yang sudah ada.</span>
                                         </div>
                                     </label>
                                     <label class="relative flex items-center p-4 bg-white border border-slate-200 rounded-lg cursor-pointer hover:border-blue-300 transition-all">
-                                        <input type="radio" name="action" value="skip" class="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500">
+                                        <input type="radio" name="action" value="skip" x-model="action" class="w-4 h-4 text-blue-600 border-slate-300 focus:ring-blue-500">
                                         <div class="ml-3">
                                             <span class="block text-sm font-bold text-slate-900">Lewati (Skip)</span>
                                             <span class="block text-xs text-slate-500">Hanya impor data baru yang belum ada.</span>
@@ -99,11 +105,11 @@
                         <div class="space-y-4">
                             <div>
                                 <p class="text-3xl font-bold">{{ count($previewRows) }}</p>
-                                <p class="text-blue-100 text-xs mt-1">Total Baris Terdeteksi</p>
+                                <p class="text-blue-100 text-xs mt-1">Total Baris Terpengaruh</p>
                             </div>
                             <div class="pt-4 border-t border-blue-500">
                                 <p class="text-xl font-bold">{{ $existingCount }}</p>
-                                <p class="text-blue-100 text-xs mt-1">Data Duplikat</p>
+                                <p class="text-blue-100 text-xs mt-1">Duplikat dengan Perubahan</p>
                             </div>
                         </div>
                     </div>
@@ -113,15 +119,47 @@
 
         <!-- Data Table Container -->
         <div class="bg-white rounded-[16px] border border-slate-100 shadow-sm overflow-hidden">
-            <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                <h3 class="font-bold text-slate-900">Tinjauan Baris Data</h3>
-                <span class="text-xs font-medium text-slate-500 bg-slate-200 px-2.5 py-1 rounded-full">Tampilan 100 Baris Pertama</span>
+            <div class="p-6 border-b border-slate-100 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-slate-50/50">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                    <div>
+                        <h3 class="font-bold text-slate-900">Tinjauan Baris Data</h3>
+                        <p class="text-xs text-slate-500 mt-1 font-medium text-slate-500">Menampilkan baris data baru dan data yang mengalami perubahan saja.</p>
+                    </div>
+                    <!-- Form Limit Opsi -->
+                    <form action="{{ route('import.preview') }}" method="POST" class="flex items-center gap-2">
+                        @csrf
+                        <input type="hidden" name="filePath" value="{{ $filePath }}">
+                        <label for="limit" class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Limit Tampilan:</label>
+                        <select name="limit" id="limit" onchange="this.form.submit()" class="text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer">
+                            <option value="10" {{ $limit == 10 ? 'selected' : '' }}>10 Baris</option>
+                            <option value="50" {{ $limit == 50 ? 'selected' : '' }}>50 Baris</option>
+                            <option value="100" {{ $limit == 100 ? 'selected' : '' }}>100 Baris</option>
+                            <option value="250" {{ $limit == 250 ? 'selected' : '' }}>250 Baris</option>
+                            <option value="10000" {{ $limit >= 10000 ? 'selected' : '' }}>Semua Baris</option>
+                        </select>
+                    </form>
+                </div>
+                
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" @click="filterTab = 'all'" :class="filterTab === 'all' ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all">
+                        Semua
+                    </button>
+                    <button type="button" @click="filterTab = 'duplicate'" :class="filterTab === 'duplicate' ? 'bg-amber-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all">
+                        Duplikat
+                    </button>
+                    <button type="button" @click="filterTab = 'new'" :class="filterTab === 'new' ? 'bg-green-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all">
+                        Data Baru
+                    </button>
+                </div>
             </div>
             
             <div class="overflow-x-auto custom-scrollbar">
                 <table class="w-full text-left border-collapse">
                     <thead class="bg-white sticky top-0 z-10">
                         <tr>
+                            <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 whitespace-nowrap bg-white">
+                                Status Data
+                            </th>
                             @foreach($displayHeaders as $key => $label)
                             <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100 whitespace-nowrap bg-white">
                                 {{ $label }}
@@ -131,13 +169,50 @@
                     </thead>
                     <tbody class="divide-y divide-slate-50">
                         @foreach($previewRows as $row)
-                        <tr class="hover:bg-blue-50/30 transition-colors group">
+                        <tr class="hover:bg-blue-50/30 transition-colors group"
+                            x-show="filterTab === 'all' || (filterTab === 'duplicate' && {{ $row['is_duplicate'] ? 'true' : 'false' }}) || (filterTab === 'new' && {{ !$row['is_duplicate'] ? 'true' : 'false' }})">
+                            <td class="px-6 py-4 text-sm whitespace-nowrap font-medium">
+                                @if($row['is_duplicate'])
+                                    <div class="flex flex-col gap-2 max-w-[150px]">
+                                        <div class="flex items-center gap-1.5">
+                                            <span x-show="individualDecisions['{{ $row['idpa'] }}'] === 'update'" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                                <span class="w-1.5 h-1.5 mr-1.5 rounded-full bg-amber-500"></span>
+                                                Update Data
+                                            </span>
+                                            <span x-show="individualDecisions['{{ $row['idpa'] }}'] === 'skip'" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">
+                                                <span class="w-1.5 h-1.5 mr-1.5 rounded-full bg-slate-400"></span>
+                                                Dilewati (Skip)
+                                            </span>
+                                        </div>
+                                        <select name="decisions[{{ $row['idpa'] }}]" 
+                                                x-model="individualDecisions['{{ $row['idpa'] }}']" 
+                                                class="text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer">
+                                            <option value="update">Update</option>
+                                            <option value="skip">Skip</option>
+                                        </select>
+                                    </div>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-green-50 text-green-700 border border-green-200">
+                                        <span class="w-1.5 h-1.5 mr-1.5 rounded-full bg-green-500"></span>
+                                        Data Baru
+                                    </span>
+                                @endif
+                            </td>
                             @foreach($displayHeaders as $key => $label)
                             <td class="px-6 py-4 text-sm text-slate-600 group-hover:text-slate-900 transition-colors whitespace-nowrap">
-                                @if(empty($row[$key]))
-                                    <span class="text-slate-300 italic">-</span>
+                                @if(isset($row['changed_fields'][$key]))
+                                    <div class="flex flex-col">
+                                        <span class="inline-block bg-amber-50 text-amber-800 border border-amber-200 rounded px-2 py-1 text-xs font-bold w-max" title="Data baru dari Excel berbeda dengan Database">
+                                            {{ empty($row[$key]) ? '-' : $row[$key] }}
+                                        </span>
+                                        <span class="text-[10px] text-slate-400 mt-1 italic font-medium">DB: {{ empty($row['changed_fields'][$key]) ? '-' : $row['changed_fields'][$key] }}</span>
+                                    </div>
                                 @else
-                                    {{ $row[$key] }}
+                                    @if(empty($row[$key]))
+                                        <span class="text-slate-300 italic">-</span>
+                                    @else
+                                        {{ $row[$key] }}
+                                    @endif
                                 @endif
                             </td>
                             @endforeach

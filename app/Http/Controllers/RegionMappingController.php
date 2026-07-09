@@ -23,7 +23,7 @@ class RegionMappingController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'raw_string' => 'required|string',
+            'raw_string' => 'required|string|max:80',
             'region_id' => 'required|exists:regions,id',
         ]);
 

@@ -90,7 +90,7 @@ class GeneratePdfJob implements ShouldQueue
     /**
      * Tentukan aging level berdasarkan aging days (tanpa memanggil accessor per-baris)
      */
-    private function resolveLevel(int $days, string $status, $settings): string
+    public function resolveLevel(int $days, string $status, $settings): string
     {
         if ($status === 'Selesai') return 'On Track';
         if ($days <= $settings->warning_days)  return 'On Track';
@@ -168,59 +168,50 @@ class GeneratePdfJob implements ShouldQueue
 
     private function generateCsv($baseQuery, ReportDownload $reportDownload, Excel $excel, string $today): void
     {
-        $rows = $baseQuery
-            ->with([
-                'region:id,name',
-                'latestNote',
-            ])
-            ->orderBy('projects.created_on', 'desc')
-            ->get();
-
-        $settings = AgingSetting::first() ?? (object)[
-            'warning_days' => 30, 'critical_days' => 60, 'overdue_days' => 90,
-        ];
-
-        $export = new class($rows, $settings, [$this, 'resolveLevel'])
-            implements \Maatwebsite\Excel\Concerns\FromCollection,
-                       \Maatwebsite\Excel\Concerns\WithHeadings
-        {
-            public function __construct(
-                public $rows,
-                public $settings,
-                public $levelFn
-            ) {}
-
-            public function headings(): array
-            {
-                return [
-                    'ID Proyek', 'Customer', 'Produk', 'Wilayah',
-                    'Status', 'Status PA', 'Aging (Hari)', 'Level', 'Kendala Terakhir',
-                ];
-            }
-
-            public function collection()
-            {
-                return $this->rows->map(function ($p) {
-                    $agingDays = (int) ($p->aging_days_raw ?? 0);
-                    if ($p->status === 'Selesai') $agingDays = 0;
-                    $level = ($this->levelFn)($agingDays, $p->status ?? '', $this->settings);
-
-                    return [
-                        $p->project_number,
-                        $p->customer_name,
-                        $p->product_name,
-                        $p->region->name   ?? '-',
-                        $p->status,
-                        $p->pa_status,
-                        $agingDays,
-                        $level,
-                        $p->latestNote->kendala ?? '-',
-                    ];
-                });
-            }
-        };
-
         $csvFilename = preg_replace('/\.pdf$/', '.csv', $reportDownload->filename);
-        $excel->store($export, 'reports/' . $csvFilename, 'local', \Maatwebsite\Excel\Excel::CSV);
+        $path = 'reports/' . $csvFilename;
+
+        \Storage::disk('local')->makeDirectory('reports');
+        $fullPath = \Storage::disk('local')->path($path);
+
+        $file = fopen($fullPath, 'w');
+        if ($file) {
+            // Force Microsoft Excel to detect the correct delimiter (comma)
+            fwrite($file, "sep=,\n");
+
+            fputcsv($file, [
+                'ID Proyek', 'Customer', 'Produk', 'Wilayah',
+                'Status', 'Status PA', 'Aging (Hari)', 'Level', 'Kendala Terakhir',
+            ]);
+
+            $settings = AgingSetting::first() ?? (object)[
+                'warning_days' => 30, 'critical_days' => 60, 'overdue_days' => 90,
+            ];
+
+            $projects = $baseQuery
+                ->with(['region:id,name', 'latestNote'])
+                ->orderBy('projects.created_on', 'desc')
+                ->lazy();
+
+            foreach ($projects as $p) {
+                $agingDays = (int) ($p->aging_days_raw ?? 0);
+                if ($p->status === 'Selesai') $agingDays = 0;
+                $level = $this->resolveLevel($agingDays, $p->status ?? '', $settings);
+
+                fputcsv($file, [
+                    $p->project_number,
+                    $p->customer_name,
+                    $p->product_name,
+                    $p->region->name ?? '-',
+                    $p->status,
+                    $p->pa_status,
+                    $p->status === 'Selesai' ? '' : $agingDays,
+                    $level,
+                    $p->latestNote->kendala ?? '-',
+                ]);
+            }
+
+            fclose($file);
+        }
     }
 }

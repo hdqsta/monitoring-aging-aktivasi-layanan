@@ -57,9 +57,25 @@ class ProjectCleanupController extends Controller
             return redirect()->route('project-cleanup.index')->with('error', 'Pilih setidaknya satu proyek untuk dihapus');
         }
 
+        // Retrieve and backup selected projects
+        $backupFilename = null;
+        if (request()->input('backup') !== '0') {
+            $projects = Project::whereIn('id', $projectIds)->get();
+            $backupFilename = \App\Services\ProjectBackupService::backupProjects($projects, 'cleanup_selected');
+        }
+
         Project::whereIn('id', $projectIds)->delete();
 
-        return redirect()->route('project-cleanup.index')->with('success', 'Proyek berhasil dihapus dari wilayah');
+        $msg = 'Proyek berhasil dihapus dari wilayah.';
+        if ($backupFilename) {
+            $msg .= " Backup otomatis disimpan dan diunduh.";
+        }
+
+        $redirect = redirect()->route('project-cleanup.index')->with('success', $msg);
+        if ($backupFilename) {
+            $redirect = $redirect->with('download_backup', $backupFilename);
+        }
+        return $redirect;
     }
 
     public function destroy($picSubBidang)
@@ -79,9 +95,86 @@ class ProjectCleanupController extends Controller
         // Hitung jumlah proyek
         $count = $projects->count();
 
+        // Trigger backup before deletion
+        $backupFilename = null;
+        if (request()->input('backup') !== '0') {
+            $backupFilename = \App\Services\ProjectBackupService::backupProjects($projects, 'cleanup_region');
+        }
+
         // Hapus semua proyek
         $projects->each->delete();
 
-        return redirect()->route('project-cleanup.index')->with('success', "$count proyek berhasil dihapus dari wilayah");
+        $msg = "$count proyek berhasil dihapus dari wilayah.";
+        if ($backupFilename) {
+            $msg .= " Backup otomatis disimpan dan diunduh.";
+        }
+
+        $redirect = redirect()->route('project-cleanup.index')->with('success', $msg);
+        if ($backupFilename) {
+            $redirect = $redirect->with('download_backup', $backupFilename);
+        }
+        return $redirect;
+    }
+
+    public function backupAll()
+    {
+        $projects = Project::all();
+        if ($projects->isEmpty()) {
+            return redirect()->route('project-cleanup.index')->with('error', 'Tidak ada proyek untuk dibackup');
+        }
+
+        $backupFilename = \App\Services\ProjectBackupService::backupProjects($projects, 'backup_all');
+
+        return redirect()->route('project-cleanup.index')
+            ->with('success', 'Backup seluruh proyek berhasil dibuat dan diunduh.')
+            ->with('download_backup', $backupFilename);
+    }
+
+    public function backupRegion($picSubBidang)
+    {
+        $originalName = base64_decode($picSubBidang);
+        $region = \App\Models\Region::where('name', $originalName)->first();
+
+        if (!$region) {
+            return redirect()->route('project-cleanup.index')->with('error', 'Wilayah tidak ditemukan');
+        }
+
+        $projects = Project::where('region_id', $region->id)->get();
+        if ($projects->isEmpty()) {
+            return redirect()->route('project-cleanup.index')->with('error', 'Tidak ada proyek di wilayah ini untuk dibackup');
+        }
+
+        $backupFilename = \App\Services\ProjectBackupService::backupProjects($projects, 'backup_region');
+
+        return redirect()->route('project-cleanup.index')
+            ->with('success', "Backup proyek wilayah {$originalName} berhasil dibuat dan diunduh.")
+            ->with('download_backup', $backupFilename);
+    }
+
+    public function backupSelected(Request $request, $picSubBidang)
+    {
+        $originalName = base64_decode($picSubBidang);
+        $region = \App\Models\Region::where('name', $originalName)->first();
+
+        if (!$region) {
+            return redirect()->route('project-cleanup.index')->with('error', 'Wilayah tidak ditemukan');
+        }
+
+        $projectIds = $request->input('project_ids', []);
+        if (empty($projectIds)) {
+            return redirect()->route('project-cleanup.index')->with('error', 'Pilih setidaknya satu proyek untuk dibackup');
+        }
+
+        $projects = Project::whereIn('id', $projectIds)->get();
+        if ($projects->isEmpty()) {
+            return redirect()->route('project-cleanup.index')->with('error', 'Proyek tidak ditemukan');
+        }
+
+        $backupFilename = \App\Services\ProjectBackupService::backupProjects($projects, 'backup_selected');
+
+        return redirect()->route('project-cleanup.index')
+            ->with('success', 'Backup proyek terpilih berhasil dibuat dan diunduh.')
+            ->with('download_backup', $backupFilename);
     }
 }
+

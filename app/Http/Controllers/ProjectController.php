@@ -14,13 +14,12 @@ class ProjectController extends Controller
         $query = Project::withAging()->with(['region', 'ptl']);
         $today = now()->timezone('Asia/Jakarta')->toDateString();
 
-        // Filter untuk PTL - hanya lihat proyek di KPNODE yang sama
-        if (auth()->user()->isPTL() && auth()->user()->region_id) {
-            $query->where('region_id', auth()->user()->region_id)
-                  ->where(function($q) {
-                      $q->where('ptl_id', auth()->user()->id)
-                        ->orWhereRaw('LOWER(TRIM(ptl_disposition)) = LOWER(TRIM(?))', [auth()->user()->name]);
-                  });
+        // Filter untuk PTL - hanya lihat proyek yang ditugaskan kepada PTL ini secara langsung
+        if (auth()->user()->isPTL()) {
+            $query->where(function($q) {
+                $q->where('ptl_id', auth()->user()->id)
+                  ->orWhereRaw('LOWER(TRIM(ptl_disposition)) = LOWER(TRIM(?))', [auth()->user()->name]);
+            });
         }
 
         if ($request->search) {
@@ -31,6 +30,7 @@ class ProjectController extends Controller
                   ->orWhereHas('ptl', function($q) use ($request) {
                       $q->where('name', 'like', "%{$request->search}%");
                   })
+                  ->orWhere('ptl_disposition', 'like', "%{$request->search}%")
                   ->orWhere('address', 'like', "%{$request->search}%");
             });
         }
@@ -72,10 +72,14 @@ class ProjectController extends Controller
             $query->where('pa_constraint', 'like', "%{$request->pa_status}%");
         }
 
-        // Filter RFS Terlewat: target_rfs < today and status != Selesai
+        // Filter RFS Terlewat atau Aktivasi Terlewat (Overdue)
         if ($request->rfs_status === 'terlewat') {
             $query->whereNotNull('target_rfs')
                   ->where('target_rfs', '<', $today)
+                  ->where('status', '!=', 'Selesai');
+        } elseif ($request->rfs_status === 'overdue') {
+            $query->whereNotNull('target_activation')
+                  ->where('target_activation', '<', $today)
                   ->where('status', '!=', 'Selesai');
         }
 
@@ -150,6 +154,7 @@ class ProjectController extends Controller
                       ->orWhereHas('ptl', function($q) use ($request) {
                           $q->where('name', 'like', "%{$request->search}%");
                       })
+                      ->orWhere('ptl_disposition', 'like', "%{$request->search}%")
                       ->orWhere('address', 'like', "%{$request->search}%");
                 });
             }
@@ -193,6 +198,10 @@ class ProjectController extends Controller
                 $query->whereNotNull('target_rfs')
                       ->where('target_rfs', '<', $today)
                       ->where('status', '!=', 'Selesai');
+            } elseif ($request->rfs_status === 'overdue') {
+                $query->whereNotNull('target_activation')
+                      ->where('target_activation', '<', $today)
+                      ->where('status', '!=', 'Selesai');
             }
 
             if ($request->filter === 'overdue') {
@@ -206,19 +215,40 @@ class ProjectController extends Controller
                 return response()->json(['success' => false, 'message' => 'Tidak ada proyek untuk dihapus']);
             }
 
+            $backupFilename = null;
+            if ($request->input('backup') !== '0') {
+                // Fetch projects to perform the automatic backup
+                $projectsToBackup = $query->get();
+                $backupFilename = \App\Services\ProjectBackupService::backupProjects($projectsToBackup, 'delete_all');
+                Project::whereIn('id', $projectsToBackup->pluck('id'))->delete();
+            } else {
+                $query->delete();
+            }
+
             $filters = json_encode($request->only(['search', 'wilayah', 'status', 'aging_level', 'pa_status', 'filter', 'rfs_status']));
             \App\Services\Activity::log("Delete all {$count} proyek dengan filter: {$filters}", 'projects');
 
-            $query->delete();
-
-            if ($request->ajax() || $request->wantsJson()) {
-                return response()->json([
-                    'success' => true,
-                    'message' => "Berhasil menghapus {$count} proyek"
-                ]);
+            $msg = "Berhasil menghapus {$count} proyek.";
+            if ($backupFilename) {
+                $msg .= " Backup otomatis disimpan dan diunduh.";
             }
 
-            return redirect()->back()->with('success', "Berhasil menghapus {$count} proyek");
+            if ($request->ajax() || $request->wantsJson()) {
+                $payload = [
+                    'success' => true,
+                    'message' => $msg
+                ];
+                if ($backupFilename) {
+                    $payload['download_url'] = route('project-backup.download', ['filename' => $backupFilename]);
+                }
+                return response()->json($payload);
+            }
+
+            $redirect = redirect()->back()->with('success', $msg);
+            if ($backupFilename) {
+                $redirect = $redirect->with('download_backup', $backupFilename);
+            }
+            return $redirect;
         } catch (\Exception $e) {
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json([
@@ -243,13 +273,13 @@ class ProjectController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'project_number' => 'required|string|max:50|unique:projects',
-            'customer_name' => 'required|string|max:150',
-            'product_name' => 'nullable|string|max:100',
+            'project_number' => 'required|string|max:30|unique:projects',
+            'customer_name' => 'required|string|max:100',
+            'product_name' => 'nullable|string|max:70',
             'address' => 'nullable|string',
-            'mutation_type' => 'nullable|string|max:50',
+            'mutation_type' => 'nullable|string|max:25',
             'target_activation' => 'nullable|date',
-            'pa_status' => 'nullable|string|max:50',
+            'pa_status' => 'nullable|in:AKTIVASI,READY TO BILL,PA CANCEL',
             'ptl_id' => 'nullable|exists:users,id',
             'region_id' => 'nullable|exists:regions,id',
             'ptl_disposition' => 'nullable|string',
@@ -310,13 +340,13 @@ class ProjectController extends Controller
         }
 
         $validated = $request->validate([
-            'project_number' => 'required|string|max:50|unique:projects,project_number,' . $project->id,
-            'customer_name' => 'required|string|max:150',
-            'product_name' => 'nullable|string|max:100',
+            'project_number' => 'required|string|max:30|unique:projects,project_number,' . $project->id,
+            'customer_name' => 'required|string|max:100',
+            'product_name' => 'nullable|string|max:70',
             'address' => 'nullable|string',
-            'mutation_type' => 'nullable|string|max:50',
+            'mutation_type' => 'nullable|string|max:25',
             'target_activation' => 'nullable|date',
-            'pa_status' => 'nullable|string|max:50',
+            'pa_status' => 'nullable|in:AKTIVASI,READY TO BILL,PA CANCEL',
             'ptl_id' => 'nullable|exists:users,id',
             'region_id' => 'nullable|exists:regions,id',
             'ptl_disposition' => 'nullable|string',
@@ -423,5 +453,24 @@ class ProjectController extends Controller
         }
 
         $project->delete();
+    }
+
+    /**
+     * Download backup file from local storage.
+     */
+    public function downloadBackup($filename)
+    {
+        // Simple security check: prevent directory traversal by validating filename pattern
+        if (!preg_match('/^backup_projects_[a-zA-Z0-9_]+\.xlsx$/', $filename)) {
+            abort(404, 'Invalid backup filename format.');
+        }
+
+        $path = 'backups/' . $filename;
+
+        if (!\Illuminate\Support\Facades\Storage::exists($path)) {
+            abort(404, 'Backup file not found.');
+        }
+
+        return \Illuminate\Support\Facades\Storage::download($path, $filename);
     }
 }

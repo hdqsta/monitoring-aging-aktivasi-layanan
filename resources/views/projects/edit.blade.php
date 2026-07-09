@@ -198,8 +198,13 @@
                         {{-- Status PA --}}
                         <div>
                             <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Status PA</label>
-                            <input type="text" name="pa_status" value="{{ old('pa_status', $project->pa_status) }}"
-                                   class="block w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-white">
+                            <select name="pa_status"
+                                    class="block w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-white">
+                                <option value="">— Pilih Status PA —</option>
+                                <option value="AKTIVASI" {{ old('pa_status', $project->pa_status) === 'AKTIVASI' ? 'selected' : '' }}>AKTIVASI</option>
+                                <option value="READY TO BILL" {{ old('pa_status', $project->pa_status) === 'READY TO BILL' ? 'selected' : '' }}>READY TO BILL</option>
+                                <option value="PA CANCEL" {{ old('pa_status', $project->pa_status) === 'PA CANCEL' ? 'selected' : '' }}>PA CANCEL</option>
+                            </select>
                         </div>
 
                         {{-- Nama PTL (Read-Only Log) --}}

@@ -124,7 +124,12 @@
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Status PA</label>
-                            <input type="text" name="pa_status" value="{{ old('pa_status') }}" placeholder="Status Progress PA" class="block w-full px-4 py-3 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all">
+                            <select name="pa_status" class="block w-full px-4 py-3 bg-slate-50 border-transparent rounded-xl text-sm font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 transition-all cursor-pointer">
+                                <option value="">— Pilih Status PA —</option>
+                                <option value="AKTIVASI" {{ old('pa_status') === 'AKTIVASI' ? 'selected' : '' }}>AKTIVASI</option>
+                                <option value="READY TO BILL" {{ old('pa_status') === 'READY TO BILL' ? 'selected' : '' }}>READY TO BILL</option>
+                                <option value="PA CANCEL" {{ old('pa_status') === 'PA CANCEL' ? 'selected' : '' }}>PA CANCEL</option>
+                            </select>
                         </div>
                         <div class="md:col-span-2">
                             <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Kendala (Jika ada)</label>

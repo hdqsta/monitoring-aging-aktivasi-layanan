@@ -47,7 +47,7 @@
         {{-- Primary KPI Cards --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             {{-- Total Proyek --}}
-            <div class="bg-white rounded-[12px] shadow-sm border border-slate-100 p-6 hover:shadow-md transition-all duration-300 group">
+            <a href="{{ route('projects.index') }}" class="block bg-white rounded-[12px] shadow-sm border border-slate-100 p-6 hover:shadow-md transition-all duration-300 group">
                 <div class="flex items-center justify-between mb-4">
                     <div class="h-12 w-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -58,12 +58,12 @@
                 </div>
                 <div>
                     <p class="text-4xl font-black text-slate-900 leading-none">{{ number_format($stats['total']) }}</p>
-                    <p class="mt-2 text-sm text-slate-500 font-medium">Seluruh data tercatat</p>
+                    <p class="mt-2 text-sm text-slate-500 font-medium font-inter">Seluruh data tercatat</p>
                 </div>
-            </div>
+            </a>
 
             {{-- On Progress --}}
-            <div class="bg-white rounded-[12px] shadow-sm border border-slate-100 p-6 hover:shadow-md transition-all duration-300 group">
+            <a href="{{ route('projects.index', ['status' => 'On Progress']) }}" class="block bg-white rounded-[12px] shadow-sm border border-slate-100 p-6 hover:shadow-md transition-all duration-300 group">
                 <div class="flex items-center justify-between mb-4">
                     <div class="h-12 w-12 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -84,10 +84,10 @@
                         </div>
                     </div>
                 </div>
-            </div>
+            </a>
 
             {{-- Terkendala --}}
-            <div class="bg-white rounded-[12px] shadow-sm border border-slate-100 p-6 hover:shadow-md transition-all duration-300 group">
+            <a href="{{ route('projects.index', ['status' => 'Terkendala']) }}" class="block bg-white rounded-[12px] shadow-sm border border-slate-100 p-6 hover:shadow-md transition-all duration-300 group">
                 <div class="flex items-center justify-between mb-4">
                     <div class="h-12 w-12 {{ $stats['terkendala'] > 0 ? 'bg-red-50 text-red-600' : 'bg-slate-50 text-slate-400' }} rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -102,10 +102,10 @@
                         {{ $stats['terkendala'] > 0 ? 'Perlu tindakan segera' : 'Kondisi aman' }}
                     </p>
                 </div>
-            </div>
+            </a>
 
             {{-- Selesai --}}
-            <div class="bg-white rounded-[12px] shadow-sm border border-slate-100 p-6 hover:shadow-md transition-all duration-300 group">
+            <a href="{{ route('projects.index', ['status' => 'Selesai']) }}" class="block bg-white rounded-[12px] shadow-sm border border-slate-100 p-6 hover:shadow-md transition-all duration-300 group">
                 <div class="flex items-center justify-between mb-4">
                     <div class="h-12 w-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                         <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -119,13 +119,13 @@
                     @php $completionRate = $stats['total'] > 0 ? round(($stats['selesai'] / $stats['total']) * 100) : 0; @endphp
                     <p class="mt-2 text-sm text-emerald-600 font-bold">{{ $completionRate }}% Completion Rate</p>
                 </div>
-            </div>
+            </a>
         </div>
 
         {{-- Aging Status Row (High Urgency) --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
             {{-- On Track --}}
-            <div class="relative overflow-hidden rounded-[16px] bg-gradient-to-br from-emerald-500 to-emerald-600 p-6 shadow-lg shadow-emerald-200 hover:-translate-y-1 transition-all duration-300">
+            <a href="{{ route('projects.index', ['aging_level' => 'On Track']) }}" class="block relative overflow-hidden rounded-[16px] bg-gradient-to-br from-emerald-500 to-emerald-600 p-6 shadow-lg shadow-emerald-200 hover:-translate-y-1 hover:shadow-xl transition-all duration-300">
                 <div class="relative z-10 flex flex-col h-full justify-between min-h-[100px]">
                     <div>
                         <p class="text-emerald-100 text-xs font-bold uppercase tracking-widest">On Track</p>
@@ -139,10 +139,10 @@
                 <div class="absolute -right-4 -bottom-4 opacity-20 transform rotate-12">
                     <svg class="h-32 w-32 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
                 </div>
-            </div>
+            </a>
 
             {{-- Warning --}}
-            <div class="relative overflow-hidden rounded-[16px] bg-gradient-to-br from-amber-400 to-amber-500 p-6 shadow-lg shadow-amber-200 hover:-translate-y-1 transition-all duration-300">
+            <a href="{{ route('projects.index', ['aging_level' => 'Warning']) }}" class="block relative overflow-hidden rounded-[16px] bg-gradient-to-br from-amber-400 to-amber-500 p-6 shadow-lg shadow-amber-200 hover:-translate-y-1 hover:shadow-xl transition-all duration-300">
                 <div class="relative z-10 flex flex-col h-full justify-between min-h-[100px]">
                     <div>
                         <p class="text-amber-50 text-xs font-bold uppercase tracking-widest">Warning</p>
@@ -156,10 +156,10 @@
                 <div class="absolute -right-4 -bottom-4 opacity-20 transform rotate-12">
                     <svg class="h-32 w-32 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
                 </div>
-            </div>
+            </a>
 
             {{-- Critical --}}
-            <div class="relative overflow-hidden rounded-[16px] bg-gradient-to-br from-orange-500 to-orange-600 p-6 shadow-lg shadow-orange-200 hover:-translate-y-1 transition-all duration-300">
+            <a href="{{ route('projects.index', ['aging_level' => 'Critical']) }}" class="block relative overflow-hidden rounded-[16px] bg-gradient-to-br from-orange-500 to-orange-600 p-6 shadow-lg shadow-orange-200 hover:-translate-y-1 hover:shadow-xl transition-all duration-300">
                 <div class="relative z-10 flex flex-col h-full justify-between min-h-[100px]">
                     <div>
                         <p class="text-orange-50 text-xs font-bold uppercase tracking-widest">Critical</p>
@@ -173,10 +173,10 @@
                 <div class="absolute -right-4 -bottom-4 opacity-20 transform rotate-12">
                     <svg class="h-32 w-32 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
                 </div>
-            </div>
+            </a>
 
             {{-- Overdue --}}
-            <div class="relative overflow-hidden rounded-[16px] bg-gradient-to-br from-red-600 to-red-700 p-6 shadow-lg shadow-red-200 hover:-translate-y-1 transition-all duration-300">
+            <a href="{{ route('projects.index', ['aging_level' => 'Overdue']) }}" class="block relative overflow-hidden rounded-[16px] bg-gradient-to-br from-red-600 to-red-700 p-6 shadow-lg shadow-red-200 hover:-translate-y-1 hover:shadow-xl transition-all duration-300">
                 <div class="relative z-10 flex flex-col h-full justify-between min-h-[100px]">
                     <div>
                         <p class="text-red-100 text-xs font-bold uppercase tracking-widest">Overdue</p>
@@ -190,7 +190,7 @@
                 <div class="absolute -right-4 -bottom-4 opacity-20 transform rotate-12">
                     <svg class="h-32 w-32 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>
                 </div>
-            </div>
+            </a>
         </div>
 
         {{-- ─── Panel Konfigurasi Threshold Aging (Admin: Edit | Semua: Lihat) ─── --}}
@@ -421,8 +421,9 @@
         </div>
 
         {{-- Detailed Analytics Row --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+        <div class="grid grid-cols-1 {{ Auth::user()->isPTL() ? '' : 'lg:grid-cols-2' }} gap-8 mb-10">
             {{-- Projects per PIC Sub Bidang --}}
+            @if(!Auth::user()->isPTL())
             <div class="bg-white rounded-[16px] shadow-sm border border-slate-100 p-8">
                 <div class="flex items-center justify-between mb-8">
                     <div>
@@ -434,6 +435,7 @@
                     <canvas id="regionChart"></canvas>
                 </div>
             </div>
+            @endif
 
             {{-- Constraints Distribution --}}
             <div class="bg-white rounded-[16px] shadow-sm border border-slate-100 p-8">
@@ -576,9 +578,9 @@
                         <h3 class="text-lg font-bold text-slate-900">Proyek Lewat Target</h3>
                         <p class="text-sm font-medium text-slate-500 mt-0.5">Melewati estimasi target aktivasi</p>
                     </div>
-                    <span class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-black bg-red-50 text-red-700 uppercase tracking-widest border border-red-100">
+                    <a href="{{ route('projects.index', ['rfs_status' => 'overdue']) }}" class="inline-flex items-center px-4 py-1.5 rounded-full text-xs font-black bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-800 transition uppercase tracking-widest border border-red-100 shadow-sm">
                         {{ $overdueProjects->count() }} Proyek Terlambat
-                    </span>
+                    </a>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-slate-100">
@@ -659,23 +661,12 @@
         {{-- === Manager Panel: Anomali Audit Trail === --}}
         @if(Auth::user()->isManager())
         <div class="space-y-8 mt-10" x-data="managerEscalationHandler()">
-            {{-- Toast Notification --}}
-            <div x-show="toast.show"
-                 x-transition:enter="transition ease-out duration-300"
-                 x-transition:enter-start="opacity-0 translate-y-2"
-                 x-transition:enter-end="opacity-100 translate-y-0"
-                 x-transition:leave="transition ease-in duration-200"
-                 x-transition:leave-start="opacity-100 translate-y-0"
-                 x-transition:leave-end="opacity-0 translate-y-2"
-                 class="fixed bottom-5 right-5 z-50 flex items-center gap-3 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-semibold"
-                 style="display: none;">
-                <div class="h-2 w-2 rounded-full bg-blue-500 animate-pulse"></div>
-                <span x-text="toast.message"></span>
-            </div>
+
 
             {{-- Ringkasan Eskalasi per PTL --}}
             <div class="bg-white rounded-[16px] shadow-sm border border-slate-100 overflow-hidden">
-                <div class="px-8 py-6 border-b border-slate-100 bg-slate-50/50">
+                <div class="px-8 py-6 border-b border-slate-100 bg-slate-50/50 cursor-pointer select-none flex items-center justify-between"
+                     @click="showSummaryAnomali = !showSummaryAnomali">
                     <div class="flex items-center gap-3">
                         <div class="h-10 w-10 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 border border-blue-100">
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -683,12 +674,18 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-lg font-bold text-slate-900">Ringkasan Eskalasi per PTL</h3>
+                            <h3 class="text-lg font-bold text-slate-900">Ringkasan Eskalasi per PTL (Anomali)</h3>
                             <p class="text-sm text-slate-500">Kirim notifikasi peringatan sekaligus untuk semua proyek anomali dari masing-masing PTL</p>
                         </div>
                     </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold text-slate-400" x-text="showSummaryAnomali ? 'Sembunyikan' : 'Tampilkan'"></span>
+                        <svg class="h-5 w-5 text-slate-400 transition-transform duration-200" :class="showSummaryAnomali ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
                 </div>
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto" x-show="showSummaryAnomali" x-transition>
                     <table class="min-w-full divide-y divide-slate-100">
                         <thead class="bg-slate-50/50">
                             <tr>
@@ -709,7 +706,7 @@
                                     </span>
                                 </td>
                                 <td class="px-8 py-4 whitespace-nowrap">
-                                    <button @click="escalatePtl({{ $ptl['ptl_id'] }}, '{{ $ptl['ptl_name'] }}')"
+                                    <button @click="escalatePtl({{ $ptl['ptl_id'] }}, '{{ $ptl['ptl_name'] }}', 'anomali')"
                                             :disabled="loadingEscalation"
                                             class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white disabled:bg-slate-300 rounded-lg text-xs font-bold transition shadow-sm">
                                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -729,20 +726,106 @@
                 </div>
             </div>
 
+            {{-- Ringkasan Eskalasi Keterlambatan per PTL --}}
+            <div class="bg-white rounded-[16px] shadow-sm border border-slate-100 overflow-hidden">
+                <div class="px-8 py-6 border-b border-slate-100 bg-slate-50/50 cursor-pointer select-none flex items-center justify-between"
+                     @click="showSummaryKeterlambatan = !showSummaryKeterlambatan">
+                    <div class="flex items-center gap-3">
+                        <div class="h-10 w-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 border border-amber-100">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">Ringkasan Eskalasi Keterlambatan per PTL</h3>
+                            <p class="text-sm text-slate-500">Kirim notifikasi peringatan sekaligus untuk semua proyek terlambat (Overdue/Lewat RFS) dari masing-masing PTL</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold text-slate-400" x-text="showSummaryKeterlambatan ? 'Sembunyikan' : 'Tampilkan'"></span>
+                        <svg class="h-5 w-5 text-slate-400 transition-transform duration-200" :class="showSummaryKeterlambatan ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="overflow-x-auto" x-show="showSummaryKeterlambatan" x-transition>
+                    <table class="min-w-full divide-y divide-slate-100">
+                        <thead class="bg-slate-50/50">
+                            <tr>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Nama PTL</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Email</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Jumlah Keterlambatan</th>
+                                <th class="px-8 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Aksi Eskalasi Massal</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            @forelse($overdueRfsByPtl as $ptl)
+                            <tr class="hover:bg-slate-50/30 transition-colors">
+                                <td class="px-8 py-4 text-sm font-bold text-slate-900">{{ $ptl['ptl_name'] }}</td>
+                                <td class="px-8 py-4 text-sm text-slate-500">{{ $ptl['ptl_email'] }}</td>
+                                <td class="px-8 py-4">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-black bg-red-100 text-red-700">
+                                        {{ $ptl['count'] }} Proyek
+                                    </span>
+                                </td>
+                                <td class="px-8 py-4 whitespace-nowrap">
+                                    <button @click="escalatePtl({{ $ptl['ptl_id'] }}, '{{ $ptl['ptl_name'] }}', 'overdue')"
+                                            :disabled="loadingEscalation"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white disabled:bg-slate-300 rounded-lg text-xs font-bold transition shadow-sm">
+                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                                        </svg>
+                                        Eskalasi Web
+                                    </button>
+                                </td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="4" class="px-8 py-8 text-center text-sm font-bold text-slate-400 italic">Tidak ada data eskalasi per PTL</td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
             {{-- Panel Anomali --}}
             <div class="bg-white rounded-[16px] shadow-sm border border-red-100 overflow-hidden">
-                <div class="px-8 py-6 border-b border-red-100 bg-red-50/30">
+                <div class="px-8 py-6 border-b border-red-100 bg-red-50/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 cursor-pointer select-none"
+                     @click="showPanelAnomali = !showPanelAnomali">
                     <div class="flex items-center gap-3">
                         <div class="h-10 w-10 bg-red-100 rounded-xl flex items-center justify-center">
                             <svg class="h-5 w-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                         </div>
                         <div>
-                            <h3 class="text-lg font-bold text-slate-900">Panel Anomali Audit Trail</h3>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-lg font-bold text-slate-900">Panel Anomali Audit Trail</h3>
+                                <svg class="h-5 w-5 text-slate-400 transition-transform duration-200" :class="showPanelAnomali ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </div>
                             <p class="text-sm text-slate-500">Proyek dengan Kendala PA kosong atau Target RFS tidak terisi — atribusi identitas lengkap</p>
                         </div>
                     </div>
+
+                    {{-- Dropdown Limit & Counter --}}
+                    <div @click.stop class="flex items-center gap-4 bg-slate-50 px-4 py-2 rounded-xl border border-slate-100 self-start sm:self-auto">
+                        <div class="text-xs font-semibold text-slate-600">
+                            Menampilkan <span class="font-bold text-blue-600" x-text="limitAnomali === 'all' ? {{ $anomaliProjects->count() }} : Math.min(limitAnomali, {{ $anomaliProjects->count() }})"></span> dari <span class="font-bold text-slate-900">{{ $anomaliProjects->count() }}</span> Proyek
+                        </div>
+                        <div class="h-4 w-px bg-slate-200"></div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold text-slate-500">Tampilkan:</span>
+                            <select x-model="limitAnomali" class="text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="all">Semua</option>
+                            </select>
+                        </div>
+                    </div>
                 </div>
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto" x-show="showPanelAnomali" x-transition>
                     <table class="min-w-full divide-y divide-slate-100">
                         <thead class="bg-slate-50/50">
                             <tr>
@@ -759,7 +842,7 @@
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse($anomaliProjects as $ap)
-                            <tr class="hover:bg-red-50/30 transition-colors">
+                            <tr class="hover:bg-red-50/30 transition-colors" x-show="limitAnomali === 'all' || {{ $loop->index }} < limitAnomali">
                                 <td class="px-6 py-4 text-sm font-bold text-slate-900">
                                     <a href="{{ route('executive.projects.show', $ap->id) }}" class="hover:text-blue-600 transition-colors">
                                         {{ $ap['project_number'] }}
@@ -826,6 +909,153 @@
                                         </div>
                                         <p class="text-sm font-bold text-slate-700">Tidak ada anomali terdeteksi</p>
                                         <p class="text-xs text-slate-400 mt-1">Semua proyek memiliki Kendala PA dan Target RFS yang terisi.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- Panel Eskalasi Keterlambatan (Overdue & Lewat RFS) --}}
+            <div class="bg-white rounded-[16px] shadow-sm border border-red-100 overflow-hidden">
+                <div class="px-8 py-6 border-b border-red-100 bg-gradient-to-r from-red-50/50 to-amber-50/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 cursor-pointer select-none"
+                     @click="showPanelKeterlambatan = !showPanelKeterlambatan">
+                    <div class="flex items-center gap-3">
+                        <div class="h-10 w-10 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 border border-amber-100">
+                            <svg class="h-5 w-5 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-lg font-bold text-slate-900">Panel Eskalasi Keterlambatan (Overdue & Lewat RFS)</h3>
+                                <svg class="h-5 w-5 text-slate-400 transition-transform duration-200" :class="showPanelKeterlambatan ? 'rotate-180' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </div>
+                            <p class="text-sm text-slate-500">Proyek-proyek aktif yang telah melewati target aktivasi atau target RFS</p>
+                        </div>
+                    </div>
+
+                    {{-- Dropdown Limit & Counter --}}
+                    <div @click.stop class="flex items-center gap-4 bg-slate-50 px-4 py-2 rounded-xl border border-slate-100 self-start sm:self-auto">
+                        <div class="text-xs font-semibold text-slate-600">
+                            Menampilkan <span class="font-bold text-blue-600" x-text="limitKeterlambatan === 'all' ? {{ $overdueRfsProjects->count() }} : Math.min(limitKeterlambatan, {{ $overdueRfsProjects->count() }})"></span> dari <span class="font-bold text-slate-900">{{ $overdueRfsProjects->count() }}</span> Proyek
+                        </div>
+                        <div class="h-4 w-px bg-slate-200"></div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold text-slate-500">Tampilkan:</span>
+                            <select x-model="limitKeterlambatan" class="text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-lg px-2 py-1 focus:ring-blue-500 focus:border-blue-500 cursor-pointer">
+                                <option value="10">10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="all">Semua</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto" x-show="showPanelKeterlambatan" x-transition>
+                    <table class="min-w-full divide-y divide-slate-100">
+                        <thead class="bg-slate-50/50">
+                            <tr>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">IDPA</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Pelanggan & Produk</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">KPNODE</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Nama PTL</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Target Aktivasi</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Target RFS</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Keterlambatan</th>
+                                <th class="px-6 py-4 text-left text-[10px] font-black text-slate-400 uppercase tracking-widest">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            @forelse($overdueRfsProjects as $op)
+                            <tr class="hover:bg-red-50/30 transition-colors" x-show="limitKeterlambatan === 'all' || {{ $loop->index }} < limitKeterlambatan">
+                                <td class="px-6 py-4 text-sm font-bold text-slate-900">
+                                    <a href="{{ route('executive.projects.show', $op->id) }}" class="hover:text-blue-600 transition-colors">
+                                        {{ $op->project_number }}
+                                    </a>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="text-sm font-bold text-slate-900">{{ $op->customer_name }}</div>
+                                    <div class="text-[11px] font-medium text-slate-500 mt-0.5">{{ $op->product_name }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-xs font-bold text-slate-600">{{ $op->pic_sub_bidang }}</td>
+                                <td class="px-6 py-4 text-sm text-slate-700">{{ $op->ptl_name }}</td>
+                                <td class="px-6 py-4">
+                                    @if($op->target_activation)
+                                        @php
+                                            $actOverdue = $op->target_activation->toDateString() < now()->timezone('Asia/Jakarta')->toDateString();
+                                        @endphp
+                                        <span class="text-sm {{ $actOverdue ? 'text-red-600 font-bold' : 'text-slate-700' }}">
+                                            {{ $op->target_activation->format('d M Y') }}
+                                        </span>
+                                    @else
+                                        <span class="text-sm text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4">
+                                    @if($op->target_rfs)
+                                        @php
+                                            $rfsOverdue = $op->target_rfs->toDateString() < now()->timezone('Asia/Jakarta')->toDateString();
+                                        @endphp
+                                        <span class="text-sm {{ $rfsOverdue ? 'text-red-600 font-bold' : 'text-slate-700' }}">
+                                            {{ $op->target_rfs->format('d M Y') }}
+                                        </span>
+                                    @else
+                                        <span class="text-sm text-slate-400">-</span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4">
+                                    @php
+                                        $todayDate = now()->timezone('Asia/Jakarta');
+                                        $daysLate = 0;
+                                        $lateType = [];
+                                        if ($op->target_activation && $op->target_activation < $todayDate) {
+                                            $daysLate = max($daysLate, $op->target_activation->diffInDays($todayDate));
+                                            $lateType[] = 'Aktivasi';
+                                        }
+                                        if ($op->target_rfs && $op->target_rfs < $todayDate) {
+                                            $daysLate = max($daysLate, $op->target_rfs->diffInDays($todayDate));
+                                            $lateType[] = 'RFS';
+                                        }
+                                        $lateTypeStr = implode(' & ', $lateType);
+                                    @endphp
+                                    @if($daysLate > 0)
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-700">
+                                            {{ round($daysLate) }} Hari ({{ $lateTypeStr }})
+                                        </span>
+                                    @else
+                                        <span class="text-xs font-medium text-slate-500">On Schedule</span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 text-xs whitespace-nowrap">
+                                    <div class="flex items-center gap-2">
+                                        <a href="{{ route('executive.projects.show', $op->id) }}" 
+                                           class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-black uppercase tracking-wider transition">
+                                            Detail
+                                        </a>
+                                        <button @click="escalateProject({{ $op->id }}, '{{ $op->project_number }}')"
+                                                :disabled="loadingEscalation"
+                                                class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:bg-slate-300 rounded-lg text-[10px] font-black uppercase tracking-wider border border-blue-200 transition">
+                                            Eskalasi Web
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="8" class="px-8 py-12 text-center">
+                                    <div class="flex flex-col items-center">
+                                        <div class="h-12 w-12 bg-emerald-50 rounded-full flex items-center justify-center mb-3">
+                                            <svg class="h-6 w-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                        </div>
+                                        <p class="text-sm font-bold text-slate-700">Tidak ada keterlambatan terdeteksi</p>
+                                        <p class="text-xs text-slate-400 mt-1">Semua proyek berjalan sesuai dengan target aktivasi dan target RFS.</p>
                                     </div>
                                 </td>
                             </tr>
@@ -1003,19 +1233,43 @@
 function managerEscalationHandler() {
     return {
         loadingEscalation: false,
-        toast: {
-            show: false,
-            message: ''
+        limitAnomali: 10,
+        limitKeterlambatan: 10,
+        showSummaryAnomali: false,
+        showSummaryKeterlambatan: false,
+        showPanelAnomali: false,
+        showPanelKeterlambatan: false,
+        showToast(msg, icon = 'success') {
+            if (window.SwalToast) {
+                window.SwalToast.fire({
+                    icon: icon,
+                    title: msg
+                });
+            } else {
+                alert(msg);
+            }
         },
-        showToast(msg) {
-            this.toast.message = msg;
-            this.toast.show = true;
-            setTimeout(() => {
-                this.toast.show = false;
-            }, 3000);
-        },
-        async escalatePtl(ptlId, ptlName) {
-            if (!confirm(`Kirim notifikasi eskalasi massal ke PTL ${ptlName}?`)) return;
+        async escalatePtl(ptlId, ptlName, type = 'anomali') {
+            const label = type === 'overdue' ? 'keterlambatan (overdue & lewat RFS)' : 'anomali';
+            const result = await Swal.fire({
+                title: 'Konfirmasi Eskalasi',
+                text: `Kirim notifikasi eskalasi massal ${label} ke PTL ${ptlName}?`,
+                input: 'textarea',
+                inputPlaceholder: 'Tulis catatan eskalasi tambahan (opsional)...',
+                inputAttributes: {
+                    'aria-label': 'Tulis catatan eskalasi tambahan'
+                },
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#2563EB',
+                cancelButtonColor: '#6B7280',
+                confirmButtonText: 'Ya, Kirim!',
+                cancelButtonText: 'Batal'
+            });
+            if (!result.isConfirmed) return;
+
+            const notes = result.value || '';
+
             this.loadingEscalation = true;
             try {
                 const response = await fetch(`/notifications/escalate-ptl/${ptlId}`, {
@@ -1024,23 +1278,42 @@ function managerEscalationHandler() {
                         'Accept': 'application/json',
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    }
+                    },
+                    body: JSON.stringify({ notes: notes, type: type })
                 });
                 const data = await response.json();
                 if (data.success) {
-                    this.showToast(`Eskalasi massal berhasil dikirim ke PTL ${ptlName}`);
+                    this.showToast(`Eskalasi massal ${label} berhasil dikirim ke PTL ${ptlName}`);
                 } else {
-                    this.showToast('Gagal: ' + (data.message || 'Terjadi kesalahan'));
+                    this.showToast('Gagal: ' + (data.message || 'Terjadi kesalahan'), 'error');
                 }
             } catch (error) {
                 console.error(error);
-                this.showToast('Terjadi kesalahan koneksi.');
+                this.showToast('Terjadi kesalahan koneksi.', 'error');
             } finally {
                 this.loadingEscalation = false;
             }
         },
         async escalateProject(projectId, projectNumber) {
-            if (!confirm(`Kirim notifikasi eskalasi untuk Proyek #${projectNumber}?`)) return;
+            const result = await Swal.fire({
+                title: 'Konfirmasi Eskalasi',
+                text: `Kirim notifikasi eskalasi untuk Proyek #${projectNumber}?`,
+                input: 'textarea',
+                inputPlaceholder: 'Tulis catatan eskalasi tambahan (opsional)...',
+                inputAttributes: {
+                    'aria-label': 'Tulis catatan eskalasi tambahan'
+                },
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#2563EB',
+                cancelButtonColor: '#6B7280',
+                confirmButtonText: 'Ya, Kirim!',
+                cancelButtonText: 'Batal'
+            });
+            if (!result.isConfirmed) return;
+
+            const notes = result.value || '';
+
             this.loadingEscalation = true;
             try {
                 const response = await fetch(`/projects/${projectId}/escalate-notification`, {
@@ -1049,17 +1322,18 @@ function managerEscalationHandler() {
                         'Accept': 'application/json',
                         'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    }
+                    },
+                    body: JSON.stringify({ notes: notes })
                 });
                 const data = await response.json();
                 if (data.success) {
                     this.showToast(`Eskalasi proyek #${projectNumber} berhasil dikirim`);
                 } else {
-                    this.showToast('Gagal: ' + (data.message || 'Terjadi kesalahan'));
+                    this.showToast('Gagal: ' + (data.message || 'Terjadi kesalahan'), 'error');
                 }
             } catch (error) {
                 console.error(error);
-                this.showToast('Terjadi kesalahan koneksi.');
+                this.showToast('Terjadi kesalahan koneksi.', 'error');
             } finally {
                 this.loadingEscalation = false;
             }

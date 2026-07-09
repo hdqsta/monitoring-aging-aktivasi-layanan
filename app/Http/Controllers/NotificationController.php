@@ -140,7 +140,8 @@ class NotificationController extends Controller
             return response()->json(['success' => false, 'message' => 'Proyek tidak memiliki PTL yang ditugaskan.'], 400);
         }
 
-        // CTRL + / : Deteksi alasan anomali (Kendala PA / Target RFS kosong)
+        // CTRL + / : Deteksi alasan eskalasi (Kendala PA/RFS kosong, atau lewat target activation/RFS)
+        $today = now()->timezone('Asia/Jakarta')->toDateString();
         $reasons = [];
         if (empty($project->pa_constraint)) {
             $reasons[] = 'Kendala PA Kosong';
@@ -148,10 +149,22 @@ class NotificationController extends Controller
         if (empty($project->target_rfs)) {
             $reasons[] = 'Target RFS Kosong';
         }
+        if ($project->target_activation && $project->target_activation->toDateString() < $today) {
+            $reasons[] = 'Lewat Target Aktivasi';
+        }
+        if ($project->target_rfs && $project->target_rfs->toDateString() < $today) {
+            $reasons[] = 'Lewat Target RFS';
+        }
+        if (empty($reasons)) {
+            $reasons[] = 'Keterlambatan/Lainnya';
+        }
         $reasonStr = implode(' dan ', $reasons);
 
+        $notes = trim($request->input('notes') ?? '');
+        $noteSuffix = $notes ? " Catatan tambahan: \"{$notes}\"" : "";
+
         // CTRL + / : Buat pesan eskalasi formal dengan atribusi nama Manager pengirim
-        $message = "Manager {$user->name} meminta Anda segera memperbarui proyek {$project->project_number} ({$project->customer_name}) karena terdeteksi anomali: {$reasonStr}.";
+        $message = "Manager {$user->name} meminta Anda segera memperbarui proyek {$project->project_number} ({$project->customer_name}) karena: {$reasonStr}.{$noteSuffix}";
 
         // CTRL + / : Kirim model notification ke database (ManagerEscalationNotification)
         $ptl->notify(new \App\Notifications\ManagerEscalationNotification($project, $user, $message));
@@ -178,18 +191,33 @@ class NotificationController extends Controller
             return response()->json(['success' => false, 'message' => 'PTL tidak ditemukan.'], 404);
         }
 
-        $projects = Project::where('ptl_id', $ptl->id)
-            ->where('status', '!=', 'Selesai')
-            ->where(function ($q) {
+        $type = $request->input('type', 'anomali'); // 'anomali' or 'overdue'
+        $today = now()->timezone('Asia/Jakarta')->toDateString();
+
+        $query = Project::where('ptl_id', $ptl->id)
+            ->where('status', '!=', 'Selesai');
+
+        if ($type === 'overdue') {
+            $query->where(function ($q) use ($today) {
+                $q->where('target_activation', '<', $today)
+                  ->orWhere('target_rfs', '<', $today);
+            });
+        } else {
+            $query->where(function ($q) {
                 $q->whereNull('pa_constraint')
                   ->orWhere('pa_constraint', '')
                   ->orWhereNull('target_rfs');
-            })
-            ->get();
+            });
+        }
+
+        $projects = $query->get();
 
         if ($projects->isEmpty()) {
-            return response()->json(['success' => false, 'message' => 'Tidak ada proyek anomali untuk PTL ini.'], 400);
+            return response()->json(['success' => false, 'message' => 'Tidak ada proyek yang sesuai untuk PTL ini.'], 400);
         }
+
+        $notes = trim($request->input('notes') ?? '');
+        $noteSuffix = $notes ? " Catatan tambahan: \"{$notes}\"" : "";
 
         foreach ($projects as $project) {
             $reasons = [];
@@ -199,9 +227,18 @@ class NotificationController extends Controller
             if (empty($project->target_rfs)) {
                 $reasons[] = 'Target RFS Kosong';
             }
+            if ($project->target_activation && $project->target_activation->toDateString() < $today) {
+                $reasons[] = 'Lewat Target Aktivasi';
+            }
+            if ($project->target_rfs && $project->target_rfs->toDateString() < $today) {
+                $reasons[] = 'Lewat Target RFS';
+            }
+            if (empty($reasons)) {
+                $reasons[] = 'Keterlambatan/Lainnya';
+            }
             $reasonStr = implode(' dan ', $reasons);
 
-            $message = "Manager {$user->name} meminta Anda segera memperbarui proyek {$project->project_number} ({$project->customer_name}) karena terdeteksi anomali: {$reasonStr}.";
+            $message = "Manager {$user->name} meminta Anda segera memperbarui proyek {$project->project_number} ({$project->customer_name}) karena: {$reasonStr}.{$noteSuffix}";
 
             $ptl->notify(new \App\Notifications\ManagerEscalationNotification($project, $user, $message));
         }

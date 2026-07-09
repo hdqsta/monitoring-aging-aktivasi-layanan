@@ -6,7 +6,7 @@
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
                     <a href="{{ route('dashboard') }}" class="flex items-center gap-2">
-                        <img src="{{ asset('images/logo/horizontal.png') }}" alt="SIMONA" class="hidden lg:block h-14 w-auto" width="194" height="56" />
+                        <img src="{{ asset('images/logo/horizontal.png') }}" alt="SIMONA" class="hidden lg:block h-14 mt-3 w-auto" width="194" height="56" />
                         <img src="{{ asset('images/logo/icon.png') }}" alt="SIMONA" class="block lg:hidden h-9 w-auto" width="30" height="36" />
                     </a>
                 </div>
@@ -568,24 +568,42 @@ function notificationDropdown() {
         },
 
         async resetPtlNotifications() {
-            if (!confirm('Reset notifikasi? Alert untuk level yang sama akan muncul lagi.')) return;
-            try {
-                const response = await fetch('{{ route("notifications.reset-ptl") }}', {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                        'X-Requested-With': 'XMLHttpRequest',
+            Swal.fire({
+                title: 'Konfirmasi Reset',
+                text: 'Reset notifikasi? Alert untuk level yang sama akan muncul lagi.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#D97706',
+                cancelButtonColor: '#6B7280',
+                confirmButtonText: 'Ya, Reset!',
+                cancelButtonText: 'Batal'
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    try {
+                        const response = await fetch('{{ route("notifications.reset-ptl") }}', {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                                'X-Requested-With': 'XMLHttpRequest',
+                            }
+                        });
+                        const data = await response.json();
+                        if (data.success) {
+                            this.fetchNotifications();
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Berhasil',
+                                text: 'Notifikasi berhasil direset.',
+                                confirmButtonColor: '#2563EB'
+                            });
+                        }
+                    } catch (error) {
+                        console.error('Failed to reset PTL notifications:', error);
                     }
-                });
-                const data = await response.json();
-                if (data.success) {
-                    this.fetchNotifications();
                 }
-            } catch (error) {
-                console.error('Failed to reset PTL notifications:', error);
-            }
+            });
         }
     };
 }
