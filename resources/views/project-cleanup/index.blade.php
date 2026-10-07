@@ -95,11 +95,11 @@
                                         <a href="#" onclick="openManageModal('{{ base64_encode($region->pic_sub_bidang) }}', '{{ $region->pic_sub_bidang }}', {{ $region->project_count }}); return false;" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Kelola Pembersihan</a>
                                         <a href="#" onclick="window.location.href='{{ route('projects.index', ['wilayah' => $region->pic_sub_bidang]) }}'; return false;" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Lihat Proyek</a>
                                         @if(Auth::user()->isAdmin())
-                                        <form action="{{ route('project-cleanup.backup-region', base64_encode($region->pic_sub_bidang)) }}" method="POST" class="inline-block w-full">
+                                        <form action="{{ route('project-cleanup.backup-region', base64_encode($region->pic_sub_bidang)) }}" method="POST" class="block w-full">
                                             @csrf
                                             <button type="submit" class="w-full text-left px-4 py-2 text-sm text-blue-600 hover:bg-slate-50">Backup Proyek Wilayah</button>
                                         </form>
-                                        <form action="{{ route('project-cleanup.destroy', base64_encode($region->pic_sub_bidang)) }}" method="POST" class="destroy-region-form inline-block w-full">
+                                        <form action="{{ route('project-cleanup.destroy', base64_encode($region->pic_sub_bidang)) }}" method="POST" class="destroy-region-form block w-full">
                                             @csrf
                                             @method('DELETE')
                                             <input type="hidden" name="backup" value="0" class="destroy-region-backup">

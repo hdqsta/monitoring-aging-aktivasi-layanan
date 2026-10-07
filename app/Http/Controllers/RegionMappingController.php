@@ -39,7 +39,7 @@ class RegionMappingController extends Controller
         UnmappedRegionLog::where('raw_string', trim($rawString))->delete();
 
         return redirect()->route('region-mappings.index')
-            ->with('success', "Berhasil memetakan '{$rawString}'. Silakan informasikan PTL untuk mengimpor ulang data terkait.");
+            ->with('success', "Berhasil memetakan '{$rawString}'. Silakan informasikan Officer untuk mengimpor ulang data terkait.");
     }
 
     // Redirect Action (With Queue Job)
