@@ -268,27 +268,26 @@ public function getPicSubBidangAttribute(): ?string
 
     // =========================================================================
     // ELOQUENT EVENT HOOKS (TRIGGERS & AUTOMATION)
-    // Penjelasan Lengkap: cheatsheet_sidang.md -> Section 10 (Auto-Dismiss) & Section 3
     // =========================================================================
     public static function boot(): void
     {
         parent::boot();
 
-        // CTRL + / : Event 'saving' dipicu tepat sebelum data ditulis ke database (Insert/Update)
+        // Event 'saving' dipicu tepat sebelum data ditulis ke database (Insert/Update)
         static::saving(function (Project $project) {
-            // CTRL + / : Transisi Status -> Selesai. Set tanggal penyelesaian secara otomatis.
+            // Transisi Status -> Selesai. Set tanggal penyelesaian secara otomatis.
             if ($project->isDirty('status') && $project->status === 'Selesai') {
                 $project->completion_date = now()->toDateString();
                 return;
             }
 
-            // CTRL + / : Transisi Status -> Dari Selesai diubah kembali. Hapus tanggal penyelesaian.
+            // Transisi Status -> Dari Selesai diubah kembali. Hapus tanggal penyelesaian.
             if ($project->isDirty('status') && $project->getOriginal('status') === 'Selesai') {
                 $project->completion_date = null;
             }
         });
 
-        // CTRL + / : Event 'saved' dipicu setelah data berhasil disimpan ke database
+        // Event 'saved' dipicu setelah data berhasil disimpan ke database
         static::saved(function (Project $project) {
             // AUTO-DISMISS NOTIFIKASI:
             // Menghapus seluruh data alert warning/eskalasi yang terkait dengan proyek ini sesaat setelah data diperbarui.
@@ -302,7 +301,7 @@ public function getPicSubBidangAttribute(): ?string
                     })
                     ->delete();
             } catch (\Exception $e) {
-                // CTRL + / : Fallback jika database tidak mendukung JSON contains (SQLite/Engine compatibility)
+                // Fallback jika database tidak mendukung JSON contains (SQLite/Engine compatibility)
                 try {
                     \Illuminate\Support\Facades\DB::table('notifications')
                         ->where('data', 'like', '%"project_id":' . $project->id . '%')

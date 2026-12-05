@@ -32,11 +32,10 @@ class GeneratePdfJob implements ShouldQueue
     /**
      * EKSEKUSI UTAMA (BACKGROUND QUEUE JOB):
      * Memproses data proyek secara asinkron untuk diekspor menjadi laporan PDF/CSV.
-     * Penjelasan Lengkap: cheatsheet_sidang.md -> Section 7 (Laporan PDF Manajer - Lapis 4)
      */
     public function handle(Excel $excel): void
     {
-        ini_set('memory_limit', '512M'); // CTRL + / : Naikkan memory limit untuk mengamankan data besar
+        ini_set('memory_limit', '512M'); // Naikkan memory limit untuk mengamankan data besar
 
         $reportDownload = ReportDownload::find($this->reportDownloadId);
         if (!$reportDownload) return;
@@ -47,7 +46,7 @@ class GeneratePdfJob implements ShouldQueue
             $today = now()->timezone('Asia/Jakarta')->toDateString();
 
             // SARGABLE QUERY (OPTIMASI SISI DATABASE):
-            // CTRL + / : Hitung umur data (aging_days_raw) langsung di server database (MySQL DATEDIFF)
+            // Hitung umur data (aging_days_raw) langsung di server database (MySQL DATEDIFF)
             // agar query ter-index dengan baik dan tidak memberatkan CPU server.
             $baseQuery = Project::query()
                 ->select([
@@ -63,7 +62,7 @@ class GeneratePdfJob implements ShouldQueue
             $count = $baseQuery->count();
 
             // HYBRID REPORTING STRATEGY (FALLBACK LIMIT):
-            // CTRL + / : Jika data melebihi 500 baris, otomatis dialihkan ke CSV (karena PDF rendering memakan memori tinggi).
+            // Jika data melebihi 500 baris, otomatis dialihkan ke CSV (karena PDF rendering memakan memori tinggi).
             if ($count > 500) {
                 $format = 'csv';
                 $this->generateCsv($baseQuery, $reportDownload, $excel, $today);
@@ -102,11 +101,10 @@ class GeneratePdfJob implements ShouldQueue
     /**
      * GENERATING PDF WITH ENGINE TUNING (OPTIMASI PERFORMA PDF):
      * Meminimalkan hydration data Eloquent dan mematikan parser eksternal DomPDF.
-     * Penjelasan Lengkap: cheatsheet_sidang.md -> Section 7
      */
     private function generatePdf($baseQuery, ReportDownload $reportDownload, string $today): void
     {
-        // CTRL + / : Eager load relasi wilayah dan catatan progres mingguan terbaru untuk menghindari N+1 Query Problem
+        // Eager load relasi wilayah dan catatan progres mingguan terbaru untuk menghindari N+1 Query Problem
         $rows = $baseQuery
             ->with([
                 'region:id,name',
@@ -121,7 +119,7 @@ class GeneratePdfJob implements ShouldQueue
         ];
 
         // MINIMAL DATA HYDRATION:
-        // CTRL + / : Konversi koleksi objek model Eloquent yang berat ke dalam bentuk Array PHP murni.
+        // Konversi koleksi objek model Eloquent yang berat ke dalam bentuk Array PHP murni.
         // Hal ini mempercepat proses perulangan (@foreach) saat merender view HTML PDF.
         $projects = $rows->map(function ($p) use ($settings) {
             $agingDays = (int) ($p->aging_days_raw ?? 0);

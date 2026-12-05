@@ -56,12 +56,11 @@ class ProjectsImport implements ToModel, WithHeadingRow
 
     // =========================================================================
     // INGESTION & DATA TRANSFORMATION LAYER (ANTI-CORRUPTION LAYER)
-    // Penjelasan Lengkap: cheatsheet_sidang.md -> Section 1 & Section 2
     // =========================================================================
     public function model(array $row)
     {
         // NORMALISASI KUNCI / HEADERS EXCEL:
-        // CTRL + / : Melakukan penyeragaman format header kolom Excel (menghapus spasi, underscore, lower-case)
+        // Melakukan penyeragaman format header kolom Excel (menghapus spasi, underscore, lower-case)
         // agar kolom seperti "ID PA", "id_pa", atau "Id Pa" terdeteksi sebagai key yang sama di array.
         $normalizedRow = [];
         foreach ($row as $key => $value) {
@@ -79,7 +78,7 @@ class ProjectsImport implements ToModel, WithHeadingRow
         $row = $normalizedRow;
 
         // PROTEKSI VALIDASI PANJANG KARAKTER (SCHEMA ENFORCEMENT):
-        // CTRL + / : IDPA wajib presisi (ID unik proyek) dan tidak boleh di-truncate. Jika > 30 karakter, SKIP baris data.
+        // IDPA wajib presisi (ID unik proyek) dan tidak boleh di-truncate. Jika > 30 karakter, SKIP baris data.
         $idpaRaw = isset($row['idpa']) && !empty($row['idpa']) && $row['idpa'] !== '----' ? trim($row['idpa']) : null;
         if ($idpaRaw && strlen($idpaRaw) > 30) {
             $this->errors[] = "Baris dilewati: IDPA '{$idpaRaw}' melebihi batas 30 karakter (Integritas Pengenal Wajib Terjaga).";
@@ -88,7 +87,7 @@ class ProjectsImport implements ToModel, WithHeadingRow
         }
         $projectNumber = $idpaRaw;
 
-        // CTRL + / : PIC Sub Bidang dibatasi maksimal 80 karakter. Jika lebih, SKIP baris data demi keamanan buffer.
+        // PIC Sub Bidang dibatasi maksimal 80 karakter. Jika lebih, SKIP baris data demi keamanan buffer.
         $picSubBidangRaw = $row['picsubbidang'] ?? null;
         if (!empty($picSubBidangRaw)) {
             if (strlen(trim($picSubBidangRaw)) > 80) {
@@ -248,10 +247,9 @@ class ProjectsImport implements ToModel, WithHeadingRow
         }
 
         // RESOLVE PTL & AUTO-PROVISIONING USER ACCOUNT:
-        // CTRL + / : Mencari user PTL dengan kecocokan nama (case-insensitive & trim).
+        // Mencari user PTL dengan kecocokan nama (case-insensitive & trim).
         // Jika nama PTL di Excel belum terdaftar, sistem akan otomatis membuatkan akun PTL baru
         // dengan password default (enkripsi Hash nama PTL) dan region_id sesuai baris data tersebut.
-        // Penjelasan Lengkap: cheatsheet_sidang.md -> Section 8 (Auto-Provisioning PTL)
         $ptlId = null;
         $ptlNameForResolve = !empty($ptlNameRaw) ? $ptlNameRaw : (!empty($ptlDisposition) ? $ptlDisposition : null);
         if (!empty($ptlNameForResolve)) {
@@ -271,13 +269,12 @@ class ProjectsImport implements ToModel, WithHeadingRow
         }
 
         // VALIDASI INTEGRITAS KOMBINASI STATUS (STATUS STATE MACHINE VALIDATION):
-        // CTRL + / : Memvalidasi kesesuaian antara Status PA dan Status Instalasi Korporat.
+        // Memvalidasi kesesuaian antara Status PA dan Status Instalasi Korporat.
         // Aturan: 
         // - Jika Status PA = AKTIVASI, Status Instalasi harus OPEN, ON PROGRESS, atau BAI.
         // - Jika Status PA = READY TO BILL, Status Instalasi harus BAI atau DONE.
         // - Jika Status PA = PA CANCEL, Status Instalasi harus CANCEL.
         // Jika tidak sesuai, baris akan di-SKIP (dilewati) untuk melindungi integritas data RDBMS.
-        // Penjelasan Lengkap: cheatsheet_sidang.md -> Section 1 (Aturan Validasi)
         $paStatusUpper = strtoupper(trim($paStatus ?? ''));
         $instStatusUpper = strtoupper(trim($installationStatus ?? ''));
 

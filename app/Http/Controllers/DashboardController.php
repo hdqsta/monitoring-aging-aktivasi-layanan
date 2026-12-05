@@ -110,7 +110,6 @@ class DashboardController extends Controller
         // =========================================================================
         // LAPIS 3 — ESKALASI AUDIT: PANEL ANOMALI AUDIT TRAIL
         // Mengidentifikasi proyek-proyek aktif yang datanya tidak lengkap (pa_constraint atau target_rfs NULL).
-        // Penjelasan Lengkap: cheatsheet_sidang.md -> Section 6 (Panel Anomali Audit Trail)
         // =========================================================================
         $anomaliProjects = collect();
         $anomaliByPtl = collect();
@@ -119,11 +118,11 @@ class DashboardController extends Controller
         $overdueRfsByPtl = collect();
 
         if ($user->isManager()) {
-            // CTRL + / : Query proyek bermasalah/anomali untuk level Manager dengan pemuatan relasi pengubah terakhir (updater)
+            // Query proyek bermasalah/anomali untuk level Manager dengan pemuatan relasi pengubah terakhir (updater)
             $anomaliProjects = Project::withAging()->with(['updater:id,name', 'region', 'ptl'])
                 ->where('status', '!=', 'Selesai')
                 ->where(function ($q) {
-                    // CTRL + / : Cari proyek yang kendala atau RFS-nya kosong
+                    // Cari proyek yang kendala atau RFS-nya kosong
                     $q->whereNull('pa_constraint')
                       ->orWhere('pa_constraint', '')
                       ->orWhereNull('target_rfs');
@@ -132,7 +131,7 @@ class DashboardController extends Controller
                 ->limit(50)
                 ->get();
 
-            // CTRL + / : Kelompokkan proyek anomali per PTL untuk mempermauan pemantauan
+            // Kelompokkan proyek anomali per PTL untuk mempermauan pemantauan
             $anomaliByPtl = $anomaliProjects->filter(fn($p) => !empty($p->ptl_id))
                 ->groupBy('ptl_id')
                 ->map(function ($projects) {
@@ -140,7 +139,7 @@ class DashboardController extends Controller
                     $ptl = $firstProj->ptl;
                     if (!$ptl) return null;
 
-                    // CTRL + / : Generate template pesan eskalasi
+                    // Generate template pesan eskalasi
                     $projectDetails = $projects->map(fn($p) => "- IDPA #" . $p->project_number . " (" . $p->customer_name . ")")->join("\n");
                     $waMessage = "Halo PTL " . ($ptl->name ?? 'Rekan PTL') . ",\n\nMohon periksa proyek SIMONA berikut yang terdeteksi memiliki anomali (Kendala PA Kosong / Target RFS Belum Diisi):\n\n" . $projectDetails . "\n\nMohon segera lengkapi datanya di aplikasi. Terima kasih.";
 
@@ -156,7 +155,7 @@ class DashboardController extends Controller
                 ->sortByDesc('count')
                 ->values();
 
-            // CTRL + / : Identifikasi keterlambatan/anomali khusus pada Target RFS yang sudah lewat tanggal hari ini
+            // Identifikasi keterlambatan/anomali khusus pada Target RFS yang sudah lewat tanggal hari ini
             $targetRfsWarnings = Project::withAging()->with(['region', 'ptl'])
                 ->where('status', '!=', 'Selesai')
                 ->where(function ($q) use ($today) {

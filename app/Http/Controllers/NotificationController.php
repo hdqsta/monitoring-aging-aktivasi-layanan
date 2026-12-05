@@ -85,21 +85,20 @@ class NotificationController extends Controller
     /**
      * RESET NOTIFIKASI SECARA DINAMIS (DIKETIK PTL DARI WEB):
      * Memungkinkan PTL membersihkan semua alert lama, mereset level tracking aging, dan meregenerasi alert terbaru.
-     * Penjelasan Lengkap: cheatsheet_sidang.md -> Section 10 (Mekanisme Notifikasi & Manajemen Alert PTL)
      */
     public function resetPtlNotifications()
     {
         $user = Auth::user();
 
-        // CTRL + / : Hanya role PTL yang diizinkan melakukan reset manual
+        // Hanya role PTL yang diizinkan melakukan reset manual
         if ($user->role !== 'PTL') {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
-        // CTRL + / : 1. Hapus seluruh data notifikasi milik PTL ini dari tabel 'notifications'
+        // 1. Hapus seluruh data notifikasi milik PTL ini dari tabel 'notifications'
         $user->notifications()->delete();
 
-        // CTRL + / : 2. Reset penanda status ter-notifikasi (last_notified_level) agar scheduler bisa memicu ulang
+        // 2. Reset penanda status ter-notifikasi (last_notified_level) agar scheduler bisa memicu ulang
         Project::where(function ($q) use ($user) {
             $q->where('ptl_id', $user->id)
               ->orWhereRaw('LOWER(TRIM(ptl_disposition)) = LOWER(TRIM(?))', [$user->name]);
@@ -107,7 +106,7 @@ class NotificationController extends Controller
         ->whereNotNull('last_notified_level')
         ->update(['last_notified_level' => null]);
 
-        // CTRL + / : 3. Panggil Artisan Command 'aging:update' secara sinkron dari Controller untuk meregenerasi notifikasi terupdate
+        // 3. Panggil Artisan Command 'aging:update' secara sinkron dari Controller untuk meregenerasi notifikasi terupdate
         try {
             \Illuminate\Support\Facades\Artisan::call('aging:update');
             $message = "Notifikasi telah diperbarui dengan data proyek terbaru.";
@@ -124,13 +123,12 @@ class NotificationController extends Controller
     /**
      * ESKALASI PROYEK ANOMALI OLEH MANAGER (IN-APP ESCALATION):
      * Manager mengirimkan alert eskalasi langsung ke PTL pemilik proyek jika mendeteksi kendala/RFS kosong.
-     * Penjelasan Lengkap: cheatsheet_sidang.md -> Section 6 (In-App Notification) & Section 10
      */
     public function escalateProject(\Illuminate\Http\Request $request, Project $project)
     {
         $user = Auth::user();
 
-        // CTRL + / : Otorisasi khusus untuk Manager
+        // Otorisasi khusus untuk Manager
         if (!$user->isManager()) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
@@ -140,7 +138,7 @@ class NotificationController extends Controller
             return response()->json(['success' => false, 'message' => 'Proyek tidak memiliki PTL yang ditugaskan.'], 400);
         }
 
-        // CTRL + / : Deteksi alasan eskalasi (Kendala PA/RFS kosong, atau lewat target activation/RFS)
+        // Deteksi alasan eskalasi (Kendala PA/RFS kosong, atau lewat target activation/RFS)
         $today = now()->timezone('Asia/Jakarta')->toDateString();
         $reasons = [];
         if (empty($project->pa_constraint)) {
@@ -163,10 +161,10 @@ class NotificationController extends Controller
         $notes = trim($request->input('notes') ?? '');
         $noteSuffix = $notes ? " Catatan tambahan: \"{$notes}\"" : "";
 
-        // CTRL + / : Buat pesan eskalasi formal dengan atribusi nama Manager pengirim
+        // Buat pesan eskalasi formal dengan atribusi nama Manager pengirim
         $message = "Manager {$user->name} meminta Anda segera memperbarui proyek {$project->project_number} ({$project->customer_name}) karena: {$reasonStr}.{$noteSuffix}";
 
-        // CTRL + / : Kirim model notification ke database (ManagerEscalationNotification)
+        // Kirim model notification ke database (ManagerEscalationNotification)
         $ptl->notify(new \App\Notifications\ManagerEscalationNotification($project, $user, $message));
 
         return response()->json([

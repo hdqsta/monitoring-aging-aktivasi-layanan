@@ -30,24 +30,23 @@ class StoreNoteWeeklyRequest extends FormRequest
      * WORKFLOW LOCK (LAPIS 2 - WORKFLOW LOCK):
      * Memblokir pengisian progres mingguan (Note Weekly Progress) jika data kendala (pa_constraint) bernilai NULL.
      * Hanya diberlakukan untuk level PTL. Admin/Officer dapat menulis kapan saja tanpa terkunci.
-     * Penjelasan Lengkap: cheatsheet_sidang.md -> Section 5 (Workflow Lock)
      */
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
-            // CTRL + / : Workflow Lock hanya berlaku ketat untuk PTL
+            // Workflow Lock hanya berlaku ketat untuk PTL
             if (!$this->user()->isPTL()) {
                 return;
             }
 
-            // CTRL + / : Mengambil data proyek yang sedang diakses via Route Model Binding
+            // Mengambil data proyek yang sedang diakses via Route Model Binding
             $project = $this->route('project'); 
 
-            // CTRL + / : Memvalidasi apakah input 'kendala_pa' kosong, null, atau hanya berisi strip '-'
+            // Memvalidasi apakah input 'kendala_pa' kosong, null, atau hanya berisi strip '-'
             $paConstraint = $project->pa_constraint;
             $paIsEmpty = is_null($paConstraint) || trim($paConstraint) === '' || trim($paConstraint) === '-' || trim($paConstraint) === '----';
 
-            // CTRL + / : Jika kosong, kembalikan error validasi HTTP 422 untuk menggagalkan transaksi (Locking Act)
+            // Jika kosong, kembalikan error validasi HTTP 422 untuk menggagalkan transaksi (Locking Act)
             if ($paIsEmpty) {
                 $validator->errors()->add(
                     'kendala',

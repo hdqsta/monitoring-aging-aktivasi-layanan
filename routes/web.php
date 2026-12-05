@@ -97,7 +97,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/notifications/escalate-ptl/{ptlId}', [NotificationController::class, 'escalateAllPtl'])->name('notifications.escalate-ptl');
         Route::post('/projects/{project}/escalate-notification', [NotificationController::class, 'escalateProject'])->name('projects.escalate-notification');
 
-        // PDF Export (DFD 8.0)
+        // Manager PDF report
         Route::get('/executive/export-pdf', [ReportController::class, 'exportManagerPdf'])->name('executive.export-pdf');
         Route::get('/executive/reports', [ReportController::class, 'myReports'])->name('executive.reports');
         Route::get('/executive/reports/{reportDownload}/download', [ReportController::class, 'downloadPdf'])->name('executive.reports.download');

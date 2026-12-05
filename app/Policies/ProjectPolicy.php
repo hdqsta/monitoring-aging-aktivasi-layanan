@@ -7,7 +7,6 @@ use App\Models\User;
 
 // =========================================================================
 // OTORISASI GEOFENCING (POLICIES)
-// Dokumen Panduan:  -> Section 4 (Geofencing Otorisasi)
 // =========================================================================
 class ProjectPolicy
 {
@@ -17,7 +16,7 @@ class ProjectPolicy
      */
     public function viewAny(User $user): bool
     {
-        // CTRL + / : Memvalidasi apakah user memiliki salah satu role valid
+        // Memvalidasi apakah user memiliki salah satu role valid
         return in_array($user->role, ['Admin', 'Officer', 'PTL', 'Manager']);
     }
 
@@ -28,12 +27,12 @@ class ProjectPolicy
      */
     public function view(User $user, Project $project): bool
     {
-        // CTRL + / : Bypass batasan wilayah untuk Admin, Officer, dan Manager
+        // Bypass batasan wilayah untuk Admin, Officer, dan Manager
         if (in_array($user->role, ['Admin', 'Officer', 'Manager'])) {
             return true;
         }
 
-        // CTRL + / : Terapkan Geofencing untuk role PTL. User harus menjadi PTL proyek tersebut.
+        // Terapkan Geofencing untuk role PTL. User harus menjadi PTL proyek tersebut.
         if ($user->isPTL()) {
             return $project->ptl_id === $user->id || 
                    ($project->ptl_disposition && strtolower(trim($project->ptl_disposition)) === strtolower(trim($user->name)));
@@ -58,12 +57,12 @@ class ProjectPolicy
      */
     public function update(User $user, Project $project): bool
     {
-        // CTRL + / : Berikan akses edit global ke Admin dan Officer
+        // Berikan akses edit global ke Admin dan Officer
         if (in_array($user->role, ['Admin', 'Officer'])) {
             return true;
         }
 
-        // CTRL + / : Terapkan Geofencing edit. PTL hanya bisa mengedit proyek yang ditugaskan ke PTL ini.
+        // Terapkan Geofencing edit. PTL hanya bisa mengedit proyek yang ditugaskan ke PTL ini.
         if ($user->isPTL()) {
             return $project->ptl_id === $user->id || 
                    ($project->ptl_disposition && strtolower(trim($project->ptl_disposition)) === strtolower(trim($user->name)));
