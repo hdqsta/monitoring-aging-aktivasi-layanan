@@ -64,7 +64,19 @@ class ProjectCleanupController extends Controller
             $backupFilename = \App\Services\ProjectBackupService::backupProjects($projects, 'cleanup_selected');
         }
 
-        Project::whereIn('id', $projectIds)->delete();
+        // Catat nomor proyek sebelum dihapus: whereIn()->delete() tidak memicu ProjectObserver
+        $deletedNumbers = Project::whereIn('id', $projectIds)->pluck('project_number');
+
+        $deletedCount = Project::whereIn('id', $projectIds)->delete();
+
+        \App\Services\Activity::log(
+            "Cleanup wilayah {$region->name}: hapus {$deletedCount} proyek: "
+                . $deletedNumbers->take(10)->implode(', ')
+                . ($deletedNumbers->count() > 10 ? '...' : '')
+                . ($backupFilename ? " (backup: {$backupFilename})" : ' (tanpa backup)'),
+            'projects',
+            ['project_numbers' => $deletedNumbers->all(), 'backup' => $backupFilename]
+        );
 
         $msg = 'Proyek berhasil dihapus dari wilayah.';
         if ($backupFilename) {

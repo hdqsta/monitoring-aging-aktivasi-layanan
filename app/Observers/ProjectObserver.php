@@ -12,7 +12,7 @@ class ProjectObserver
         Activity::inLog('projects')
             ->performedOn($project)
             ->causedBy($project->creator)
-            ->log("Membuat proyek: {$project->project_number} - {$project->customer_name}");
+            ->record("Membuat proyek: {$project->project_number} - {$project->customer_name}");
     }
 
     public function updating(Project $project): void
