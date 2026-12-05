@@ -33,7 +33,7 @@
           value="{{ old('email') }}"
           required
           autofocus
-          placeholder="name@pln.co.id"
+          placeholder="name@example.com"
           class="@error('email') error @enderror"
         />
         <span class="input-icon">

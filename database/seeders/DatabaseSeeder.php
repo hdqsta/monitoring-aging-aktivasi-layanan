@@ -30,7 +30,7 @@ class DatabaseSeeder extends Seeder
         // Admin user
         User::create([
             'name' => 'Admin',
-            'email' => 'admin@pln.co.id',
+            'email' => 'admin@example.com',
             'password' => Hash::make('password'),
             'role' => 'Admin',
         ]);
@@ -38,7 +38,7 @@ class DatabaseSeeder extends Seeder
         // Officer
         User::create([
             'name' => 'Officer',
-            'email' => 'officer@pln.co.id',
+            'email' => 'officer@example.com',
             'password' => Hash::make('password'),
             'role' => 'Officer',
             'region_id' => 1,
@@ -47,7 +47,7 @@ class DatabaseSeeder extends Seeder
         // Manager
         User::create([
             'name' => 'Manager',
-            'email' => 'manager@pln.co.id',
+            'email' => 'manager@example.com',
             'password' => Hash::make('password'),
             'role' => 'Manager',
         ]);
@@ -55,7 +55,7 @@ class DatabaseSeeder extends Seeder
         // PTL
         User::create([
             'name' => 'PTL User',
-            'email' => 'ptl@pln.co.id',
+            'email' => 'ptl@example.com',
             'password' => Hash::make('password'),
             'role' => 'PTL',
             'kpnode' => 'Sumatera Selatan',

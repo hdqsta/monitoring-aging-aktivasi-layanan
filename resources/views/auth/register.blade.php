@@ -47,7 +47,7 @@
           value="{{ old('email') }}"
           required
           autocomplete="username"
-          placeholder="name@pln.co.id"
+          placeholder="name@example.com"
           class="@error('email') error @enderror"
         />
         <span class="input-icon">

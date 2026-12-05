@@ -22,7 +22,7 @@
           required
           readonly
           autocomplete="username"
-          placeholder="name@pln.co.id"
+          placeholder="name@example.com"
           class="@error('email') error @enderror"
           style="background-color: #F3F4F6; color: #6B7280; cursor: not-allowed; border-color: rgba(13,27,42,0.05);"
         />

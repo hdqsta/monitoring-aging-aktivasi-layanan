@@ -22,7 +22,7 @@
           required
           autofocus
           autocomplete="username"
-          placeholder="name@pln.co.id"
+          placeholder="name@example.com"
           class="@error('email') error @enderror"
         />
         <span class="input-icon">
@@ -97,26 +97,24 @@
     <div class="demo-grid">
       <div class="demo-item">
         <div class="demo-role">Admin</div>
-        <div class="demo-email">admin@pln.co.id</div>
+        <div class="demo-email">admin@example.com</div>
       </div>
       <div class="demo-item">
         <div class="demo-role">Officer</div>
-        <div class="demo-email">officer@pln.co.id</div>
+        <div class="demo-email">officer@example.com</div>
       </div>
     </div>
     <div class="demo-grid">
       <div class="demo-item">
         <div class="demo-role">PTL</div>
-        <div class="demo-email">ahmad11@iconpln.co.id</div>
+        <div class="demo-email">ptl@example.com</div>
       </div>
       <div class="demo-item">
         <div class="demo-role">Manager</div>
-        <div class="demo-email">manager@pln.co.id</div>
+        <div class="demo-email">manager@example.com</div>
       </div>
     </div>
     <div class="demo-pw">Password: <code>password</code>
-      <br>
-      Password ptl: <code>NAMA MEREKA (CAPSLOCK BERDASARKAN IMPORT EXCEL)</code>
     </div>
   </div> -->
 
