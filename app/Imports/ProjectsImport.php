@@ -258,7 +258,7 @@ class ProjectsImport implements ToModel, WithHeadingRow
                 // Auto-create PTL User
                 $user = User::create([
                     'name' => trim($ptlNameForResolve),
-                    'email' => strtolower(str_replace(' ', '.', trim($ptlNameForResolve))) . rand(10,99) . '@iconpln.co.id',
+                    'email' => strtolower(str_replace(' ', '.', trim($ptlNameForResolve))) . rand(10,99) . '@example.com',
                     'password' => \Illuminate\Support\Facades\Hash::make(trim($ptlNameForResolve)),
                     'role' => 'PTL',
                     'region_id' => $regionId,

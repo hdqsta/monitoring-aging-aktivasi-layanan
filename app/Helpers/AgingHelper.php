@@ -15,7 +15,7 @@ class AgingHelper
      *    langsung ke database sehingga bersifat persisten — tidak ada
      *    konflik antara hardcode fallback dan nilai di DB.
      *
-     * Catatan Saran Pengembangan (Bab 5 Laporan Akhir):
+     * Catatan pengembangan:
      * Metode ini melakukan query ke database setiap kali dipanggil.
      * Untuk optimasi performa pada skala produksi, implementasikan
      * Laravel Cache (Cache::remember) dengan TTL singkat (misal 5 menit)

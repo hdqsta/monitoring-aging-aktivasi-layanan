@@ -119,6 +119,6 @@
   </div> -->
 
   <p class="help-note">
-    Hubungi <a href="mailto:it-support@iconplus.co.id">it-support@iconplus.co.id</a> untuk akun
+    Hubungi Administrator untuk akun
   </p>
 </x-guest-layout>
