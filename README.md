@@ -30,6 +30,21 @@ SIMONA replaces that spreadsheet workflow with a role-based web app built around
 | **2. Workflow lock** | A PTL cannot save a weekly progress update without filling in the PA constraint (`pa_constraint`). "No constraint" has to be stated explicitly, so it can't be left blank by accident. | `app/Http/Requests/UpdateProgressRequest.php`, `StoreNoteWeeklyRequest.php` |
 | **3. Anomaly escalation** | The Manager dashboard lists active projects with a missing PA constraint or missing RFS target. Each one shows who last edited it, is grouped per PTL, and can be escalated with one click. | `DashboardController` (Manager panel), `ManagerEscalationNotification` |
 
+```mermaid
+flowchart LR
+    A["Excel export<br/>(Officer / Admin)"] --> B{"Import validation<br/>status combination,<br/>region mapping"}
+    B -- invalid --> X["Row skipped<br/>and reported"]
+    B -- valid --> C[("projects")]
+    C --> L1["Layer 1: Automated aging<br/>age from created_on,<br/>daily aging:update"]
+    L1 -- "level got worse" --> N["Notification<br/>to assigned PTL"]
+    N --> L2{"Layer 2: Workflow lock<br/>PTL weekly update"}
+    L2 -- "PA constraint empty" --> R["Rejected"]
+    L2 -- "filled" --> C
+    C --> L3["Layer 3: Manager anomaly panel<br/>empty constraint / RFS target,<br/>last editor shown"]
+    L3 -- escalate --> N
+    C -. every change .-> AL[("activity_logs")]
+```
+
 Every project change is also written to an activity log by `ProjectObserver`, with the field, old value, new value and the user who made the change. The Manager can additionally export a PDF report.
 
 ![Anomaly panel](screenshots/07-anomaly-panel.png)
@@ -70,7 +85,95 @@ Projects with status *Selesai* (done) stop aging.
 | READY TO BILL | BAI, DONE |
 | PA CANCEL | CANCEL |
 
-Rows with any other combination are skipped and reported in the import summary. Rows whose region is not in the region mapping dictionary are also skipped. The import shows a preview that compares incoming rows with existing data before anything is written.
+Rows with any other combination are skipped and reported in the import summary. Rows whose region is not in the region mapping dictionary are also skipped and recorded in `unmapped_region_logs`, so the Admin can map them. The import shows a preview that compares incoming rows with existing data before anything is written.
+
+---
+
+## Data Model
+
+Key columns only. Laravel's framework tables (sessions, cache, jobs, notifications) are omitted.
+
+```mermaid
+erDiagram
+    regions ||--o{ users : "home region"
+    regions ||--o{ projects : contains
+    regions ||--o{ region_mappings : "maps raw names to"
+    users ||--o{ projects : "assigned PTL (ptl_id)"
+    users ||--o{ projects : "last editor (updated_by)"
+    users ||--o{ note_weeklies : writes
+    projects ||--o{ note_weeklies : has
+    users ||--o{ report_downloads : requests
+
+    regions {
+        bigint id PK
+        varchar name
+        varchar code UK
+        boolean is_active
+    }
+    users {
+        bigint id PK
+        varchar name
+        varchar email UK
+        enum role "Admin, Officer, PTL, Manager"
+        bigint region_id FK
+    }
+    projects {
+        bigint id PK
+        varchar project_number UK "IDPA"
+        varchar customer_name
+        bigint region_id FK
+        bigint ptl_id FK
+        varchar pa_status
+        varchar installation_status
+        enum status "On Progress, Terkendala, Selesai"
+        text pa_constraint "workflow lock field"
+        date target_rfs
+        datetime created_on "aging base date"
+        varchar last_notified_level
+        bigint created_by
+        bigint updated_by FK
+    }
+    note_weeklies {
+        bigint id PK
+        bigint project_id FK
+        bigint user_id FK
+        text kendala
+        text progress
+    }
+    region_mappings {
+        bigint id PK
+        varchar pic_sub_bidang_value UK
+        bigint region_id FK
+    }
+    unmapped_region_logs {
+        bigint id PK
+        varchar raw_string UK
+        int attempt_count
+        timestamp last_seen_at
+    }
+    report_downloads {
+        bigint id PK
+        bigint user_id FK
+        varchar filename
+        enum status
+        enum format "pdf, csv"
+    }
+    activity_logs {
+        bigint id PK
+        varchar subject_type "polymorphic"
+        bigint subject_id
+        bigint causer_id
+        varchar log_name
+        text description
+        json properties "old and new values"
+    }
+    aging_settings {
+        bigint id PK
+        int warning_days
+        int critical_days
+        int overdue_days
+    }
+```
 
 ---
 
