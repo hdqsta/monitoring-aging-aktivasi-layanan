@@ -539,7 +539,7 @@
                     <div>Palembang, {{ now()->timezone('Asia/Jakarta')->translatedFormat('d F Y') }}</div>
                     <div style="font-weight: bold; margin-top: 4px; text-transform: uppercase; font-size: 8px;">Manager SBU Regional Sumbagsel</div>
                     <div style="height: 50px; margin: 4px 0;">
-                        <img src="{{ public_path('images/TTD.png') }}" style="height: 50px; width: auto;" alt="TTD Manager" />
+                        {{-- space for a wet signature on the printed report --}}
                     </div>
                     <div style="font-weight: bold; font-size: 8px; text-decoration: underline; letter-spacing: 0.5px;">MANAGER REGIONAL</div>
                 </td>
