@@ -22,7 +22,7 @@ class ProjectBackupTest extends TestCase
     public function test_admin_can_delete_all_projects_with_backup(): void
     {
         $admin = User::factory()->create(['role' => 'Admin']);
-        $region = Region::create(['name' => 'PALEMBANG']);
+        $region = Region::create(['name' => 'PALEMBANG', 'code' => 'PLG']);
         
         Project::create([
             'project_number' => '123456',
@@ -30,7 +30,7 @@ class ProjectBackupTest extends TestCase
             'product_name' => 'Internet',
             'address' => 'Palembang',
             'region_id' => $region->id,
-            'status' => 'Aktivasi',
+            'status' => 'On Progress',
             'pa_status' => 'AKTIVASI',
             'installation_status' => 'OPEN',
             'created_on' => now(),
@@ -54,7 +54,7 @@ class ProjectBackupTest extends TestCase
     public function test_admin_can_delete_all_projects_without_backup(): void
     {
         $admin = User::factory()->create(['role' => 'Admin']);
-        $region = Region::create(['name' => 'PALEMBANG']);
+        $region = Region::create(['name' => 'PALEMBANG', 'code' => 'PLG']);
         
         Project::create([
             'project_number' => '123456',
@@ -62,7 +62,7 @@ class ProjectBackupTest extends TestCase
             'product_name' => 'Internet',
             'address' => 'Palembang',
             'region_id' => $region->id,
-            'status' => 'Aktivasi',
+            'status' => 'On Progress',
             'pa_status' => 'AKTIVASI',
             'installation_status' => 'OPEN',
             'created_on' => now(),
